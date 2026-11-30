@@ -22,7 +22,7 @@ class WOLaueCrystal1D(Crystal, OpticalElementDecorator):
                  flag_x_window=0,  # x window: 0 = [-a*a_factor, a*a_factor], 1 = [-x_half_width, x_half_width]
                  x_half_width=100e-6,  # m, used if flag_x_window == 1
                  flag_x_centered=0,  # 0: true coordinate x; 1: window centred on the pattern, abscissas x - x_c (point source only)
-                 use_fast_hyp1f1=0,
+                 use_fast_hyp1f1=2,  # 2026-11: default = exact Kummer computed once per grid (was 0)
                  apply_absorption=True,  # FEATURE (2026): pass-through; False reproduces paper2013.py (attsym=1)
                  chih2=None,  # FEATURE (2026): pass-through; if not None, overrides the computed chi_h*chi_hbar
                  source_flag=1,

@@ -169,7 +169,7 @@ class LaueCrystalFocusing():
                  p=29000.0,  # mm
                  alfa_deg=2.0,  # CAN BE POSITIVE OR NEGATIVE)
                  integration_points=500,
-                 use_fast_hyp1f1=0,
+                 use_fast_hyp1f1=2,  # 2026-11: default = exact Kummer computed once per grid (was 0)
                  apply_absorption=True,
                  chih2=None,
                  verbose=1,
@@ -209,7 +209,7 @@ class LaueCrystalFocusing():
                 1 = :func:`fast_hyp1f1` approximations, point by point (original fast);
                 2 = exact ``mpmath.hyp1f1`` computed once on the integration grid
                 and cached (FEATURE 2026, recommended: exact results, the Kummer
-                cost is paid a single time per scan or map).
+                cost is paid a single time per scan or map; default since 2026-11).
             apply_absorption : bool
                 If True (default) include the normal (photoelectric) absorption
                 factor att = exp(-k*(t1+t2)/2*Im(chi0)). If False, set att = 1
@@ -276,7 +276,7 @@ class LaueCrystalFocusing():
         #
         # get crystal data for silicon crystal
         #
-        cryst = ml.Crystal_GetCrystal(self._crystal_descriptor)
+        cryst = self._materials_library.Crystal_GetCrystal(self._crystal_descriptor)
 
         # print some info
         if self._verbose:
@@ -294,21 +294,21 @@ class LaueCrystalFocusing():
         debyeWaller = 1.0
         rel_angle = 1.0  # ratio of (incident angle)/(bragg angle) -> we work at Bragg angle
 
-        dspacing = ml.Crystal_dSpacing(cryst, hh, kk, ll)
+        dspacing = self._materials_library.Crystal_dSpacing(cryst, hh, kk, ll)
         if self._verbose: print("dspacing: %f A" % dspacing)
         #
         # define energy and get Bragg angle
         #
         ener = self._photon_energy_in_keV  # 12.398 # keV
-        braggAngle = ml.Bragg_angle(cryst, ener, hh, kk, ll)
+        braggAngle = self._materials_library.Bragg_angle(cryst, ener, hh, kk, ll)
         if self._verbose: print("Bragg angle: %f degrees" % (braggAngle * 180 / numpy.pi))
 
         #
         # get the structure factor (at a given energy)
         #
-        f0 = ml.Crystal_F_H_StructureFactor(cryst, ener, 0, 0, 0, debyeWaller, 1.0)
-        fH = ml.Crystal_F_H_StructureFactor(cryst, ener, hh, kk, ll, debyeWaller, 1.0)
-        fHbar = ml.Crystal_F_H_StructureFactor(cryst, ener, -hh, -kk, -ll, debyeWaller, 1.0)
+        f0 = self._materials_library.Crystal_F_H_StructureFactor(cryst, ener, 0, 0, 0, debyeWaller, 1.0)
+        fH = self._materials_library.Crystal_F_H_StructureFactor(cryst, ener, hh, kk, ll, debyeWaller, 1.0)
+        fHbar = self._materials_library.Crystal_F_H_StructureFactor(cryst, ener, -hh, -kk, -ll, debyeWaller, 1.0)
         if self._verbose: print("f0: (%f , %f)" % (f0.real, f0.imag))
         if self._verbose: print("fH: (%f , %f)" % (fH.real, fH.imag))
         if self._verbose: print("fHbar: (%f , %f)" % (fHbar.real, fHbar.imag))
