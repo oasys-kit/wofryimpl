@@ -981,7 +981,11 @@ class LaueCrystalFocusing():
         y = kum * numpy.exp(Q1) * numpy.cos(Q2)
 
         # 2026-11: full K_1 (phase and modulus), as in the paper.
-        return 2 * trapezoid(y, x=v) * self._k1(k, chizero, t1, t2, att) / numpy.sqrt(numpy.abs(lambda1 * q))
+        # 2026-11: phases omitted in GF2016 eq. 24 (given for the modulus) restored, as in the paper:
+        # exp(ikx^2/2q) (curvature of the field at q, needed to propagate the wavefront further) and the
+        # global factor exp(ikq)/sqrt(i) of the Fresnel propagator.
+        return 2 * trapezoid(y, x=v) * self._k1(k, chizero, t1, t2, att) / numpy.sqrt(numpy.abs(lambda1 * q)) \
+            * numpy.exp(1j * k * x ** 2 / 2 / q) * numpy.exp(1j * k * q) / numpy.sqrt(1j)
 
 ########################################
     # Guigay&Ferrero 2016: calculate integral in equation 28 for q=0 with a given wavefront amplitude defined at p=0
@@ -1255,7 +1259,8 @@ class LaueCrystalFocusing():
         kum = self._influence_values(v, a=a, alfa=alfa, k=k, teta=teta, chih2=chih2,
                                       acrist=acrist, gamma=gamma, kap=kap)
 
-        mfac = gamma / numpy.sqrt(lambda1 * self._p)
+        # 2026-11: 1/sqrt(i lambda p) of the point source, as in the paper (the factor 1/sqrt(i) was omitted).
+        mfac = gamma / numpy.sqrt(1j * lambda1 * self._p)
         pe = 1 / (1 / self._p - mu2 / self._R)
         Q1 = gamma**2 * (x - v)**2 / (2 * pe)  # quadratic
         Q2 = -(mu1 * x**2) / (2 * self._R)
@@ -1369,7 +1374,8 @@ class LaueCrystalFocusing():
         # asymmetric (gamma != 1) magnitude was off by gamma; symmetric (gamma = 1) was unaffected.
         # FIX (2026-11): complex square root. q*p*Be is negative for virtual foci beyond about q = -p,
         # where the real square root returned NaN.
-        amplitude *= gamma * numpy.sqrt(att / (lambda1 * q * self._p * be) + 0j)
+        # 2026-11: |q| as in the Fresnel kernel 1/sqrt(i lambda |q|) of the paper (+0j kept for Be < 0).
+        amplitude *= gamma * numpy.sqrt(att / (lambda1 * numpy.abs(q) * self._p * be) + 0j)
         # omitted phase (see just after equation 30); P_g uses the true x.
         amplitude *= numpy.exp(1j * k * x ** 2 / 2 / q) * \
                      numpy.exp(1j * k * s ** 2 / 2 / self._p) * \
@@ -1377,6 +1383,8 @@ class LaueCrystalFocusing():
         # omitted phase (see just before equation 31)
         amplitude *= numpy.exp(- 1j * (k / 2 / be) * \
                                (x / q + t1 * numpy.sin(teta1) / 2 / self._R + m) ** 2)
+        # 2026-11: global factor exp(ikq)/sqrt(i) of the Fresnel propagator, as in the paper.
+        amplitude *= numpy.exp(1j * k * q) / numpy.sqrt(1j)
         return amplitude
 
     #
