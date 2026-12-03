@@ -872,6 +872,7 @@ class LaueCrystalFocusing():
                          chizero=None,
                          t2=None,
                          chih2=None,
+                         chih=None,
                          ):
         """
         Evaluate GF2016 eq. 23: the exit-surface amplitude at transverse
@@ -905,7 +906,7 @@ class LaueCrystalFocusing():
               numpy.exp(-1j * k * (mu1 * (a + xx) ** 2 - a1 * (a + xx)) / (2 * self._R)) * \
               numpy.exp(1j * xx * k * omega.real) * \
               numpy.exp(- xx * k * omega.imag)
-        amp = numpy.where(numpy.abs(xx) > a, 0.0, amp)
+        amp = numpy.where(numpy.abs(xx) > a, 0.0, amp) * self._k23(k, teta, chih)   # 2026-12: K_2 K_3
 
         if scalar_input: return complex(amp[0])
         return amp
@@ -931,6 +932,22 @@ class LaueCrystalFocusing():
         With apply_absorption=False, att = 1 and only the phase remains (as in eq. 23 and eq. 31).
         """
         return numpy.exp(1j * k * numpy.real(chizero) * 0.25 * (t1 + t2)) * numpy.sqrt(att)
+
+    @staticmethod
+    def _k23(k, teta, chih):
+        """
+        Constant K_2 K_3 = i k chi_h / (2 sin 2 theta_B) of the propagator (paper, Table 1): Takagi-Taupin coupling
+        constant K_2 = i k chi_h / 2 times the Jacobian K_3 = 1 / sin 2 theta_B from the oblique coordinate s_h to tau.
+        2026-12: included in all the expressions of D_h (eqs. 23, 24, 28, 30, 31 and the diffraction profile), so that
+        D_h = int D_inc(tau) G(x, tau) dtau with all the constants in G (absolute scale). chi_h is in the e^{-i omega t}
+        convention, as returned by get_crystal_data(). Divide by it to get the normalisation of GF2013/GF2016.
+        """
+        return 1j * k * chih / (2 * numpy.sin(2 * teta))
+
+    def propagator_constant(self):
+        """K_2 K_3 = i k chi_h / (2 sin 2 theta_B) [mm^-1], included in all the amplitudes returned by this class."""
+        kw = self._calculate_constats_for_equation31_2016()
+        return self._k23(kw['k'], kw['teta'], kw['chih'])
 
     def _constant_phase(self, k, mu1, a, a1):
         """
@@ -966,6 +983,7 @@ class LaueCrystalFocusing():
                          chizero=None,
                          t2=None,
                          chih2=None,
+                         chih=None,
                          ):
         """
         Evaluate GF2016 eq. 24: the amplitude at the TRUE observation coordinate
@@ -997,7 +1015,7 @@ class LaueCrystalFocusing():
         # global factor exp(ikq)/sqrt(i) of the Fresnel propagator.
         return 2 * trapezoid(y, x=v) * self._k1(k, chizero, t1, t2, att) / numpy.sqrt(numpy.abs(lambda1 * q)) \
             * numpy.exp(1j * k * x ** 2 / 2 / q) * numpy.exp(1j * k * q) / numpy.sqrt(1j) \
-            * self._constant_phase(k, mu1, a, a1)
+            * self._constant_phase(k, mu1, a, a1) * self._k23(k, teta, chih)   # 2026-12: K_2 K_3
 
 ########################################
     # Guigay&Ferrero 2016: calculate integral in equation 28 for q=0 with a given wavefront amplitude defined at p=0
@@ -1028,6 +1046,7 @@ class LaueCrystalFocusing():
                         chizero = None,
                         t2      = None,
                         chih2   = None,
+                        chih    = None,
                       ):
         """
         Evaluate GF2016 eq. 28 for q = 0 with an arbitrary incident field: the
@@ -1061,7 +1080,7 @@ class LaueCrystalFocusing():
 
         # FIX (2026-11): normal absorption (gated by apply_absorption), consistent with eq. 30.
         # 2026-11: full K_1 (phase and modulus), as in the paper.
-        amplitude = trapezoid(y, x=tau) * self._k1(k, chizero, t1, t2, att)
+        amplitude = trapezoid(y, x=tau) * self._k1(k, chizero, t1, t2, att) * self._k23(k, teta, chih)   # 2026-12: K_2 K_3
         return amplitude
 
     # for rocking curve...
@@ -1091,6 +1110,7 @@ class LaueCrystalFocusing():
                         chizero = None,
                         t2      = None,
                         chih2   = None,
+                        chih    = None,
                       ):
         """
         Far-field diffraction profile at a SINGLE observation angle.
@@ -1145,7 +1165,7 @@ class LaueCrystalFocusing():
 
         # FIX (2026-11): normal absorption (gated by apply_absorption), as in eq. 23.
         # 2026-11: full K_1 (phase and modulus), as in the paper.
-        amplitude = trapezoid(amplitude, x=X) * self._k1(k, chizero, t1, t2, att)
+        amplitude = trapezoid(amplitude, x=X) * self._k1(k, chizero, t1, t2, att) * self._k23(k, teta, chih)   # 2026-12: K_2 K_3
         return amplitude
 
     def _equationXX_2016_vectorized(self, THETA,
@@ -1174,6 +1194,7 @@ class LaueCrystalFocusing():
                         chizero = None,
                         t2      = None,
                         chih2   = None,
+                        chih    = None,
                       ):
         """
         Far-field diffraction profile over an ARRAY of observation angles
@@ -1216,7 +1237,7 @@ class LaueCrystalFocusing():
         # FIX (2026-11): normal absorption (gated by apply_absorption), as in eq. 23. It was missing,
         # so that the profile did not depend on apply_absorption.
         # 2026-11: full K_1 (phase and modulus), as in the paper.
-        return AMPLITUDE_INTEGRATED * self._k1(k, chizero, t1, t2, att)
+        return AMPLITUDE_INTEGRATED * self._k1(k, chizero, t1, t2, att) * self._k23(k, teta, chih)   # 2026-12: K_2 K_3
         # amplitude_integrated = numpy.trapz(amplitude, x=X)
         # return amplitude_integrated
 ########################################
@@ -1258,6 +1279,7 @@ class LaueCrystalFocusing():
                         k       = None,
                         att     = None,
                         chih2   = None,
+                        chih    = None,
                         chizero = None,
                         t2      = None,
                       ):
@@ -1292,7 +1314,7 @@ class LaueCrystalFocusing():
         # term). Multiply by sqrt(att) [amplitude form of att = exp(-k*(t1+t2)/2*Im chi0)] so |.|^2
         # carries the absorption, consistent with eq23/24/31. att is gated by apply_absorption.
         # 2026-11: full K_1 (phase and modulus), as in the paper.
-        return trapezoid(y, x=v) * self._k1(k, chizero, t1, t2, att)
+        return trapezoid(y, x=v) * self._k1(k, chizero, t1, t2, att) * self._k23(k, teta, chih)   # 2026-12: K_2 K_3
 
     def _xc_equation31(self, q, mu1=None, g=None, pe=None, omega=None, t1=None, teta1=None,
                        gamma=None, a=None, a2=None, **kwargs):
@@ -1341,6 +1363,7 @@ class LaueCrystalFocusing():
                         chizero = None,
                         t2      = None,
                         chih2   = None,
+                        chih    = None,
                       ):
         """
         Evaluate GF2016 eq. 31: the amplitude at the TRUE observation coordinate
@@ -1407,6 +1430,8 @@ class LaueCrystalFocusing():
         amplitude *= numpy.exp(1j * k * q) / numpy.sqrt(1j)
         # 2026-12: constant phase of S_P omitted in GF2016, as in the paper
         amplitude *= self._constant_phase(k, mu1, a, a1)
+        # 2026-12: constant K_2 K_3 of the propagator (absolute scale)
+        amplitude *= self._k23(k, teta, chih)
         return amplitude
 
     #
@@ -1559,6 +1584,7 @@ class LaueCrystalFocusing():
             "chizero" : chizero,
             "t2"      : t2,
             "chih2"   : chih2,
+            "chih"    : chih,     # 2026-12: for the constant K_2 K_3 of the propagator
             }
 
 
@@ -1703,6 +1729,7 @@ class LaueCrystalFocusing():
             "chih2"   : chih2,
             "chizero" : chizero,      # 2026-11: with t2, for the full K_1 (phase and modulus) in eq30
             "t2"      : t2,
+            "chih"    : chih,         # 2026-12: for the constant K_2 K_3 of the propagator
             }
 
 
@@ -1851,6 +1878,7 @@ class LaueCrystalFocusing():
             "chizero" : chizero,      # used in eq 31
             "t2"      : t2,           # used in eq 31
             "chih2"   : chih2,        # used in eq 31
+            "chih"    : chih,         # 2026-12: for the constant K_2 K_3 of the propagator
             }
 
     #
