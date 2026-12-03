@@ -860,6 +860,7 @@ class LaueCrystalFocusing():
                          lambda1=None,
                          omega=None,
                          t1=None,
+                         a1=None,
                          a2=None,
                          g=None,
                          kap=None,
@@ -901,8 +902,8 @@ class LaueCrystalFocusing():
         # so |.|^2 reproduces att; with apply_absorption=False, att=1 leaves only the phase.
         amp = numpy.exp(1j * k * chizero.real * 0.25 * (t1 + t2)) * numpy.sqrt(att) * \
               kum * \
-              numpy.exp(-1j * xx ** 2 * k * mu1 / 2 / self._R) * \
-              numpy.exp(1j * xx * k * (omega.real - t1 * numpy.sin(teta1) / 2 / self._R)) * \
+              numpy.exp(-1j * k * (mu1 * (a + xx) ** 2 - a1 * (a + xx)) / (2 * self._R)) * \
+              numpy.exp(1j * xx * k * omega.real) * \
               numpy.exp(- xx * k * omega.imag)
         amp = numpy.where(numpy.abs(xx) > a, 0.0, amp)
 
@@ -931,6 +932,15 @@ class LaueCrystalFocusing():
         """
         return numpy.exp(1j * k * numpy.real(chizero) * 0.25 * (t1 + t2)) * numpy.sqrt(att)
 
+    def _constant_phase(self, k, mu1, a, a1):
+        """
+        Constant phase exp[-i k (mu1 a^2 - a a1) / 2R] of the term -[mu1 (a+x)^2 - a1 (a+x)]/2R of S_P
+        (paper, equation SPcyl), omitted in GF2016 (section 4 and eqs. 24, 31). It is included in the
+        single-integral expressions, as in the paper (factor in brackets). It vanishes for alfa = 0 and
+        for a flat crystal.
+        """
+        return numpy.exp(-1j * k * (mu1 * a ** 2 - a * a1) / (2 * self._R))
+
     def _equation24_2016(self, x, q,
                          a=None,
                          mu1=None,
@@ -944,6 +954,7 @@ class LaueCrystalFocusing():
                          lambda1=None,
                          omega=None,
                          t1=None,
+                         a1=None,
                          a2=None,
                          g=None,
                          kap=None,
@@ -985,7 +996,8 @@ class LaueCrystalFocusing():
         # exp(ikx^2/2q) (curvature of the field at q, needed to propagate the wavefront further) and the
         # global factor exp(ikq)/sqrt(i) of the Fresnel propagator.
         return 2 * trapezoid(y, x=v) * self._k1(k, chizero, t1, t2, att) / numpy.sqrt(numpy.abs(lambda1 * q)) \
-            * numpy.exp(1j * k * x ** 2 / 2 / q) * numpy.exp(1j * k * q) / numpy.sqrt(1j)
+            * numpy.exp(1j * k * x ** 2 / 2 / q) * numpy.exp(1j * k * q) / numpy.sqrt(1j) \
+            * self._constant_phase(k, mu1, a, a1)
 
 ########################################
     # Guigay&Ferrero 2016: calculate integral in equation 28 for q=0 with a given wavefront amplitude defined at p=0
@@ -1004,6 +1016,7 @@ class LaueCrystalFocusing():
                         lambda1 = None,
                         omega   = None,
                         t1      = None,
+                        a1      = None,
                         a2      = None,
                         g       = None,
                         kap     = None,
@@ -1036,7 +1049,9 @@ class LaueCrystalFocusing():
                                       acrist=acrist, gamma=gamma, kap=kap)
 
         Q1 = 1j * k * nu * omega
-        Q2 = -1j * k * (mu1 * x**2 + x * t1 * numpy.sin(teta1)) / (2 * self._R)
+        # 2026-12: S_P as printed in the paper, eq. (SPcyl): -[mu1 (a+x)^2 - a1 (a+x)]/2R (GF2016 omit the
+        # constant phase -(mu1 a^2 - a a1)/2R)
+        Q2 = -1j * k * (mu1 * (a + x)**2 - a1 * (a + x)) / (2 * self._R)
         # FIX (2026-11): the term -mu2*tau^2/(2R) of S_P, with tau = gamma*(x - nu), carries gamma**2
         # (it was missing here; eq. 30 has it through gamma**2*(x-v)**2/(2*pe)).
         Q3 = -1j * k * (mu2 * gamma**2 * (nu - x)**2 - a2 * gamma * (nu - x)) / (2 * self._R)
@@ -1064,6 +1079,7 @@ class LaueCrystalFocusing():
                         lambda1 = None,
                         omega   = None,
                         t1      = None,
+                        a1      = None,
                         a2      = None,
                         g       = None,
                         kap     = None,
@@ -1122,7 +1138,7 @@ class LaueCrystalFocusing():
                 else:
                     kum = mpmath.hyp1f1(1j * kap, 1, 1j * yprime)
                 Q1 = 1j * k * x * omega
-                Q2 = -1j * k * (mu1 * x**2 + x * t1 * numpy.sin(teta1)) / (2 * self._R)
+                Q2 = -1j * k * (mu1 * (a + x)**2 - a1 * (a + x)) / (2 * self._R)  # 2026-12: as in the paper
 
             A = numpy.exp(Q1 + Q2)
             amplitude[i] = A * kum * numpy.exp(1j * k * x * inclination)
@@ -1146,6 +1162,7 @@ class LaueCrystalFocusing():
                         lambda1 = None,
                         omega   = None,
                         t1      = None,
+                        a1      = None,
                         a2      = None,
                         g       = None,
                         kap     = None,
@@ -1189,7 +1206,7 @@ class LaueCrystalFocusing():
             Q2 = numpy.zeros_like(X)
         else:
             Q1 = 1j * k * X * omega
-            Q2 = -1j * k * (mu1 * X**2 + X * t1 * numpy.sin(teta1)) / (2 * self._R)
+            Q2 = -1j * k * (mu1 * (a + X)**2 - a1 * (a + X)) / (2 * self._R)  # 2026-12: as in the paper
 
         amplitude = numpy.exp(Q1 + Q2) * kum
 
@@ -1234,6 +1251,7 @@ class LaueCrystalFocusing():
                         lambda1 = None,
                         omega   = None,
                         t1      = None,
+                        a1      = None,
                         a2      = None,
                         g       = None,
                         kap     = None,
@@ -1263,8 +1281,9 @@ class LaueCrystalFocusing():
         mfac = gamma / numpy.sqrt(1j * lambda1 * self._p)
         pe = 1 / (1 / self._p - mu2 / self._R)
         Q1 = gamma**2 * (x - v)**2 / (2 * pe)  # quadratic
-        Q2 = -(mu1 * x**2) / (2 * self._R)
-        Q3 = -(x * t1 * numpy.sin(teta1) - a2 * gamma * (v - x)) / (2 * self._R)
+        # 2026-12: S_P as printed in the paper, eq. (SPcyl), with tau = gamma (x - v)
+        Q2 = -(mu1 * (a + x)**2 - a1 * (a + x)) / (2 * self._R)
+        Q3 = a2 * gamma * (v - x) / (2 * self._R)
         Q4 = v * omega + g * (a + x) * (v - x) / self._R
 
         y = mfac * kum * numpy.exp(1j * k * (Q1 + Q2 + Q3 + Q4))
@@ -1310,6 +1329,7 @@ class LaueCrystalFocusing():
                         lambda1 = None,
                         omega   = None,
                         t1      = None,
+                        a1      = None,
                         a2      = None,
                         g       = None,
                         kap     = None,
@@ -1385,6 +1405,8 @@ class LaueCrystalFocusing():
                                (x / q + t1 * numpy.sin(teta1) / 2 / self._R + m) ** 2)
         # 2026-11: global factor exp(ikq)/sqrt(i) of the Fresnel propagator, as in the paper.
         amplitude *= numpy.exp(1j * k * q) / numpy.sqrt(1j)
+        # 2026-12: constant phase of S_P omitted in GF2016, as in the paper
+        amplitude *= self._constant_phase(k, mu1, a, a1)
         return amplitude
 
     #
@@ -1525,6 +1547,7 @@ class LaueCrystalFocusing():
             "lambda1" : lambda1,
             "omega"   : omega,
             "t1"      : t1,
+            "a1"      : a1,
             "a2"      : a2,
             "g"       : g,
             "kap"     : kap,
@@ -1671,6 +1694,7 @@ class LaueCrystalFocusing():
             "lambda1" : lambda1,
             "omega"   : omega,
             "t1"      : t1,
+            "a1"      : a1,
             "a2"      : a2,
             "g"       : g,
             "kap"     : kap,
@@ -1815,6 +1839,7 @@ class LaueCrystalFocusing():
             "lambda1" : lambda1,
             "omega"   : omega,
             "t1"      : t1,
+            "a1"      : a1,
             "a2"      : a2,
             "g"       : g,
             "kap"     : kap,
