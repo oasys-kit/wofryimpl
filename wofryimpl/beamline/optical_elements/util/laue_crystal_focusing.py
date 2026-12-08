@@ -81,10 +81,13 @@ def hyp1f1_series_small(a, b, z, terms=20):
 # fast_hyp1f1; a = 1j*kap is fixed for a given crystal configuration, so the two mpmath
 # gamma evaluations are paid only once.
 _GAMMA_CACHE = {}
+_GAMMA_CACHE_MAX = 256    # bounded: the oldest entry is dropped when full
 
 def _cached_gammas(a):
     key = complex(a)
     if key not in _GAMMA_CACHE:
+        if len(_GAMMA_CACHE) >= _GAMMA_CACHE_MAX:
+            _GAMMA_CACHE.pop(next(iter(_GAMMA_CACHE)))
         _GAMMA_CACHE[key] = (complex(mpmath.gamma(key)), complex(mpmath.gamma(1 - key)))
     return _GAMMA_CACHE[key]
 
@@ -159,6 +162,8 @@ class LaueCrystalFocusing():
     Bessel-function influence function; the asymmetric case uses the Kummer
     function. See the module docstring for theory, conventions and units.
     """
+    _INFLUENCE_CACHE_MAX = 16   # grids of the influence function kept per instance
+
     def __init__(self,
                  crystal_descriptor="Si",
                  hkl=[1, 1, 1],
@@ -247,6 +252,11 @@ class LaueCrystalFocusing():
                 self._materials_library = ml
             else:
                 self._materials_library = materials_library
+
+    def _print(self, *args, **kwargs):
+        """print only if verbose (the default, verbose=1, keeps the progress messages)."""
+        if getattr(self, "_verbose", 1):
+            print(*args, **kwargs)
 
     def get_crystal_data(self):
         """
@@ -395,6 +405,8 @@ class LaueCrystalFocusing():
             for i in range(v.size):
                 kum[i] = complex(mpmath.hyp1f1(1j * kk, 1, 1j * float(yprime[i])))
 
+        if len(cache) >= self._INFLUENCE_CACHE_MAX:     # bounded: drop the oldest grid
+            cache.pop(next(iter(cache)))
         cache[key] = kum
         return kum
 
@@ -511,9 +523,9 @@ class LaueCrystalFocusing():
             else:
                 txt = "xscan_at_finite_q() (Guigay & Ferrero 2016 eq 31 http://dx.doi.org/10.1107/S2053273316006549)"
 
-        print("Calculating x-scan")
-        print("    at p=%.3f mm, q=%.3f..." % (self._p, q))
-        print("    using %s" % (txt))
+        self._print("Calculating x-scan")
+        self._print("    at p=%.3f mm, q=%.3f..." % (self._p, q))
+        self._print("    using %s" % (txt))
         t0 = time.time()
 
         if self._p == 0:
@@ -531,7 +543,7 @@ class LaueCrystalFocusing():
                 out = self.xscan_at_finite_q(q, npoints_x=npoints_x, a_factor=a_factor, a_center=a_center, filename=filename,
                     flag_x_window=flag_x_window, x_half_width=x_half_width)
 
-        print("Calculation time: ", time.time() - t0)
+        self._print("Calculation time: ", time.time() - t0)
         return out
 
     # x-scan at p=q=0 using Guigay % Ferrero 2016 eq 23
@@ -546,7 +558,7 @@ class LaueCrystalFocusing():
         a = kwds['a']
 
         # x-scan at q=0
-        print("a=%.3f mm..." % (a))
+        self._print("a=%.3f mm..." % (a))
 
         xx = self._x_grid(a, npoints_x, a_factor, a_center, flag_x_window, x_half_width)
 
@@ -561,7 +573,7 @@ class LaueCrystalFocusing():
             output_wavefront.save_h5_file(filename,
                                           subgroupname="wfr", intensity=True, phase=False, overwrite=True,
                                           verbose=False)
-            print("File %s written to disk" % filename)
+            self._print("File %s written to disk" % filename)
 
         return xx, yy_amplitude, output_wavefront
 
@@ -573,21 +585,21 @@ class LaueCrystalFocusing():
         entrance surface (p = 0), using GF2016 eq. 24. Arguments and return
         values are as in :meth:`xscan`.
         """
-        kwds = self._calculate_constats_for_equation23_2016() #?????????????
+        kwds = self._calculate_constats_for_equation23_2016()  # eq. 24 uses the constants of eq. 23
         a = kwds['a']
 
-        print("a=%.3f mm..." % (a))
+        self._print("a=%.3f mm..." % (a))
 
         xx = self._x_grid(a, npoints_x, a_factor, a_center, flag_x_window, x_half_width)
         yy_amplitude = numpy.zeros_like(xx, dtype=complex)
 
-        print(f"Progress: 0%")
+        self._print(f"Progress: 0%")
         for j in range(xx.size):
             progress = (j + 1) / xx.size * 100
-            if progress % 10 == 0:  print(f"Progress: {progress:.0f}%")
+            if progress % 10 == 0:  self._print(f"Progress: {progress:.0f}%")
             amplitude = self._equation24_2016(xx[j], q, **kwds)
             yy_amplitude[j] = amplitude
-        print(f"Progress: 100%")
+        self._print(f"Progress: 100%")
 
         # create and write wofry wavefront
         output_wavefront = GenericWavefront1D.initialize_wavefront_from_arrays(
@@ -597,7 +609,7 @@ class LaueCrystalFocusing():
             output_wavefront.save_h5_file(filename,
                                           subgroupname="wfr", intensity=True, phase=False, overwrite=True,
                                           verbose=False)
-            print("File %s written to disk" % filename)
+            self._print("File %s written to disk" % filename)
 
         return xx, yy_amplitude, output_wavefront
 
@@ -618,18 +630,18 @@ class LaueCrystalFocusing():
         a = kwds['a']
 
         # x-scan at q=0
-        print("a=%.3f mm..." % (a))
+        self._print("a=%.3f mm..." % (a))
 
         xx = self._x_grid(a, npoints_x, a_factor, a_center, flag_x_window, x_half_width)
         yy_amplitude = numpy.zeros_like(xx, dtype=complex)
 
-        print(f"Progress: 0%")
+        self._print(f"Progress: 0%")
         for j in range(xx.size):
             progress = (j + 1) / xx.size * 100
-            if progress % 10 == 0:  print(f"Progress: {progress:.0f}%")
+            if progress % 10 == 0:  self._print(f"Progress: {progress:.0f}%")
             amplitude = self._equation30_2016(xx[j], **kwds)
             yy_amplitude[j] = amplitude
-        print(f"Progress: 100%")
+        self._print(f"Progress: 100%")
 
         # create and write wofry wavefront
         output_wavefront = GenericWavefront1D.initialize_wavefront_from_arrays(
@@ -639,7 +651,7 @@ class LaueCrystalFocusing():
             output_wavefront.save_h5_file(filename,
                                           subgroupname="wfr", intensity=True, phase=False, overwrite=True,
                                           verbose=False)
-            print("File %s written to disk" % filename)
+            self._print("File %s written to disk" % filename)
 
         return xx, yy_amplitude, output_wavefront
 
@@ -659,18 +671,18 @@ class LaueCrystalFocusing():
         a = kwds['a']
 
         # x-scan at q=0
-        print("a=%.3f mm..." % (a))
+        self._print("a=%.3f mm..." % (a))
 
         xx = self._x_grid(a, npoints_x, a_factor, a_center, flag_x_window, x_half_width)
         yy_amplitude = numpy.zeros_like(xx, dtype=complex)
 
-        print(f"Progress: 0%")
+        self._print(f"Progress: 0%")
         for j in range(xx.size):
             progress = (j + 1) / xx.size * 100
-            if progress % 10 == 0:  print(f"Progress: {progress:.0f}%")
+            if progress % 10 == 0:  self._print(f"Progress: {progress:.0f}%")
             amplitude = self._equation31_2016(xx[j], q, **kwds)
             yy_amplitude[j] = amplitude
-        print(f"Progress: 100%")
+        self._print(f"Progress: 100%")
 
         # create and write wofry wavefront
         output_wavefront = GenericWavefront1D.initialize_wavefront_from_arrays(
@@ -680,7 +692,7 @@ class LaueCrystalFocusing():
             output_wavefront.save_h5_file(filename,
                                           subgroupname="wfr", intensity=True, phase=False, overwrite=True,
                                           verbose=False)
-            print("File %s written to disk" % filename)
+            self._print("File %s written to disk" % filename)
 
         return xx, yy_amplitude, output_wavefront
 
@@ -688,7 +700,7 @@ class LaueCrystalFocusing():
     # x-scan at p=q=0 using Guigay % Ferrero 2016 eq 23
     def xscan_for_external_wavefront(self,
                                      Phi=None,
-                                     Phi_tau=None, # in mm !!!!!!!!!!!!
+                                     Phi_tau=None,  # mm
                                      npoints_x=10,
                                      a_factor=1,
                                      a_center=0.0,
@@ -727,8 +739,8 @@ class LaueCrystalFocusing():
         a = kwds['a']
 
         # x-scan at q=0
-        print("xscan_for_external_wavefront() (Guigay & Ferrero 2016 eq 28 http://dx.doi.org/10.1107/S2053273316006549)")
-        print("a=%.3f mm..." % (a))
+        self._print("xscan_for_external_wavefront() (Guigay & Ferrero 2016 eq 28 http://dx.doi.org/10.1107/S2053273316006549)")
+        self._print("a=%.3f mm..." % (a))
 
         xx = self._x_grid(a, npoints_x, a_factor, a_center, flag_x_window, x_half_width)
         yy_amplitude = numpy.zeros_like(xx, dtype=complex)
@@ -746,14 +758,14 @@ class LaueCrystalFocusing():
         f_re = interpolate.interp1d(Phi_tau, Phi.real, kind='linear', bounds_error=False, fill_value=0)
         f_im = interpolate.interp1d(Phi_tau, Phi.imag, kind='linear', bounds_error=False, fill_value=0)
 
-        print(f"Progress: 0%")
+        self._print(f"Progress: 0%")
         for j in range(xx.size):
             progress = (j + 1) / xx.size * 100
-            if progress % 10 == 0:  print(f"Progress: {progress:.0f}%")
+            if progress % 10 == 0:  self._print(f"Progress: {progress:.0f}%")
             # amplitude = self._equation28_2016(xx[j], Phi, Phi_tau, **kwds)
             amplitude = self._equation28_2016(xx[j], f_re, f_im, **kwds)
             yy_amplitude[j] = amplitude
-        print(f"Progress: 100%")
+        self._print(f"Progress: 100%")
 
         # create and write wofry wavefront
         output_wavefront = GenericWavefront1D.initialize_wavefront_from_arrays(
@@ -763,7 +775,7 @@ class LaueCrystalFocusing():
             output_wavefront.save_h5_file(filename,
                                           subgroupname="wfr", intensity=True, phase=False, overwrite=True,
                                           verbose=False)
-            print("File %s written to disk" % filename)
+            self._print("File %s written to disk" % filename)
 
         return xx, yy_amplitude, output_wavefront
 
@@ -812,15 +824,15 @@ class LaueCrystalFocusing():
         http://dx.doi.org/10.1107/S2053273316006549
         """
 
-        print("diffraction_profile_angle_scan(): FT of the exit field "
+        self._print("diffraction_profile_angle_scan(): FT of the exit field "
               "(GF2016 eq. 23; far-field limit of eq. 24) "
               "http://dx.doi.org/10.1107/S2053273316006549")
 
         AMPL = numpy.zeros_like(THETA, dtype=complex)
 
         kwds = self._calculate_constats_for_equation31_2016()
-        print("a=%.3f mm..." % (kwds['a']))
-        print("k=%.3g mm..." % (kwds['k']))
+        self._print("a=%.3f mm..." % (kwds['a']))
+        self._print("k=%.3g mm..." % (kwds['k']))
 
         ##
         # Phi = output_wavefront.get_complex_amplitude()
@@ -831,14 +843,14 @@ class LaueCrystalFocusing():
         # f_phase = interpolate.interp1d(Phi_x, numpy.angle(Phi), kind='linear', bounds_error=False, fill_value=0)
 
         if 0: # not vectorized
-            print(f"Progress: 0%")
+            self._print(f"Progress: 0%")
             for i, inclination in enumerate(THETA):
                 progress = (i + 1) / THETA.size
                 if (progress * 100) % 10 <= (100 / THETA.size):
-                    print(f"Progress: {100 * progress:.0f}%")
+                    self._print(f"Progress: {100 * progress:.0f}%")
                 amplitude = self._equationXX_2016(inclination, **kwds)
                 AMPL[i] = amplitude
-            print(f"Progress: 100%")
+            self._print(f"Progress: 100%")
         else: # vectorized
             AMPL = self._equationXX_2016_vectorized(THETA, **kwds)
 
@@ -1440,18 +1452,18 @@ class LaueCrystalFocusing():
     # pack constants
     #
 
-    def _calculate_constats_for_equation23_2016(self):
+    def _calculate_constants(self):
         """
-        Compute and pack the constants needed by :meth:`_equation23_2016` (and
-        also reused for eq. 24): geometry (a, t1, t2, gamma, theta_1/2, mu1/2,
-        a2), the strain-gradient parameter A, the Kummer parameter kap = beta,
-        the propagator parameters omega and g, the absorption factor att, the
-        susceptibilities and wavelength.
+        Compute and pack the constants of the GF2016 expressions (eqs. 23, 24, 28, 30, 31 and the diffraction
+        profile): geometry (a, t1, t2, gamma, theta_1/2, mu1/2, a1, a2), the strain-gradient parameter A
+        (acrist, acmax), the Kummer parameter kap = beta, the propagator parameters omega and g, the effective
+        source distance pe, the absorption factor att, the susceptibilities and the wavelength.
 
         Returns
         -------
         dict
-            Keyword arguments consumed by the ``_equation*_2016`` evaluators.
+            Keyword arguments consumed by the ``_equation*_2016`` evaluators (they ignore the entries they
+            do not use).
         """
         photon_energy_in_keV = self._photon_energy_in_keV
         p = self._p
@@ -1492,11 +1504,6 @@ class LaueCrystalFocusing():
         raygam = R * numpy.cos(teta)
         kp = k * numpy.sin(2 * teta)
         kp2 = kp * numpy.sin(2 * teta)
-
-        #
-        # TODO: Not working for alfa_deg=0
-        #
-
 
         teta1 = alfa + teta
         teta2 = alfa - teta
@@ -1540,11 +1547,8 @@ class LaueCrystalFocusing():
         # placeholder; this only avoids a 0/0 nan and its RuntimeWarning.
         kap = (u2max / acmax) if acmax != 0 else 0.0  # beta = Omega / A
 
+        # effective source distance; the sign of p*mu2 follows the conventions of this code for R and alfa
         pe = p * R / (gamma ** 2 * (R - p * mu2) - g * p)
-
-        # WARNING DIFFERNT FROM Fig 2 (+p)
-
-        # pe = p * R / (gamma**2 * (R + p * mu2) - g * p)
         if self._verbose:
             print("alfa:", alfa)
             print("teta1, teta2, teta:", teta1, teta2, teta)
@@ -1554,7 +1558,6 @@ class LaueCrystalFocusing():
             print("acrist, com:", acrist, 0)
             print("pe:", pe)
             print("a: ", a, thickness * numpy.sin(teta))
-            print("pe:", pe)
 
         omega = 0.25 * (t1 - t2) * chizero / a  # omega following the definition found after eq 22
         omega_real = numpy.real(omega)
@@ -1589,299 +1592,22 @@ class LaueCrystalFocusing():
             "chih"    : chih,     # 2026-12: for the constant K_2 K_3 of the propagator
             }
 
+    # The three historical names are kept (they are used by external scripts). Eqs. 23, 24, 28 and 31 and the
+    # diffraction profile use the full set; eq. 30 the full set without pe, acmax and kiny.
+    def _calculate_constats_for_equation23_2016(self):
+        """Constants for eqs. 23 and 24 (p = 0): see :meth:`_calculate_constants`."""
+        return self._calculate_constants()
 
     def _calculate_constats_for_equation30_2016(self):
-        """
-        Compute and pack the constants needed by :meth:`_equation30_2016` (q = 0,
-        finite p). Same quantities as
-        :meth:`_calculate_constats_for_equation23_2016` minus the few entries
-        eq. 30 does not use.
-
-        Returns
-        -------
-        dict
-            Keyword arguments consumed by :meth:`_equation30_2016`.
-        """
-        photon_energy_in_keV = self._photon_energy_in_keV
-        p = self._p
-        alfa = self._alfa_deg * numpy.pi / 180
-        R = self._R
-        poisson_ratio = self._poisson_ratio
-        thickness = self._thickness
-
-        teta, chizero, chih, chimh = self.get_crystal_data()
-
-        lambda1 = codata.h * codata.c / codata.e / (photon_energy_in_keV * 1e3) * 1e3  # in mm
-        # CONVENTION (2026-10): chih2 = chi_h * chi_hbar, with chih and chimh the conjugated (exp(-iwt))
-        # Fourier coefficients from get_crystal_data(). For Si Im(chi_h*chi_hbar) < 0, as in GSdR2022
-        # Table 1. (GF2013 quotes +3.26e-12 at 8.3 keV, the exp(+iwt) value, mixed with exp(-iwt) formulas.)
-        chih2 = chih * chimh
-        if self._chih2 is not None: chih2 = self._chih2  # FEATURE (2026): user-supplied override
-
-        if self._verbose:
-            print("photon_energy_in_keV:", photon_energy_in_keV)
-            print("lambda1 in mm:", lambda1)
-            print("lambda1 in m, A:", lambda1 * 1e-3, lambda1 * 1e-3 * 1e10)
-            print("CrystalSi 111")
-            print("teta_deg:", teta * 180 / numpy.pi)
-            print("p:", p)
-            print("R:", R)
-            print("chizero:", chizero)
-            print("chih:", chih)
-            print("chimh:", chimh)
-            print("chih*chihbar:", chih2)
-
-
-
-        k = 2 * numpy.pi / lambda1
-        h = 2 * k * numpy.sin(teta)
-
-
-        u2 = 0.25 * chih2 * k ** 2
-        raygam = R * numpy.cos(teta)
-        kp = k * numpy.sin(2 * teta)
-        kp2 = kp * numpy.sin(2 * teta)
-
-        #
-        # TODO: Not working for alfa_deg=0
-        #
-
-
-        teta1 = alfa + teta
-        teta2 = alfa - teta
-        SG = None
-        fam1 = numpy.sin(teta1)
-        fam2 = numpy.sin(teta2)
-        gam1 = numpy.cos(teta1)
-        gam2 = numpy.cos(teta2)
-
-
-        t1 = thickness / gam1
-        t2 = thickness / gam2
-        qpoly = p * R * gam2 / (2 * p + R * gam1)
-        att = numpy.exp(-k * 0.5 * (t1 + t2) * numpy.imag(chizero))
-        # FEATURE (2026): disable the normal-absorption factor to reproduce paper2013.py (attsym=1).
-        if not self._apply_absorption: att = 1.0
-        s2max = 0.25 * t1 * t2
-        u2max = u2 * s2max  # Omega = k**2 chi_h chi_hbar / 4 ? (end of pag 490)
-        gamma = t2 / t1
-        a = numpy.sin(2 * teta) * t1 * 0.5
-        kin = 0.25 * (t1 - t2) * chizero / a
-        kinx = numpy.real(kin)
-        kiny = numpy.imag(kin)
-        com = numpy.sin(alfa) * (1 + gam1 * gam2 * (1 + poisson_ratio))
-        kp3 = 0.5 * k * (gamma * a) ** 2
-        mu1 = (numpy.cos(alfa) * 2 * fam1 * gam1 + numpy.sin(alfa) * (fam1 ** 2 + poisson_ratio * gam1 ** 2)) / (
-                    numpy.sin(2 * teta) * numpy.cos(teta))
-        mu2 = (numpy.cos(alfa) * 2 * fam2 * gam2 + numpy.sin(alfa) * (fam2 ** 2 + poisson_ratio * gam2 ** 2)) / (
-                    numpy.sin(2 * teta) * numpy.cos(teta))
-        a1 = (thickness / numpy.cos(teta)) * (
-                    numpy.cos(alfa) * numpy.sin(teta1) + poisson_ratio * numpy.sin(alfa) * numpy.cos(teta1))
-        a2 = (thickness / numpy.cos(teta)) * (
-                    numpy.cos(alfa) * numpy.sin(teta2) + poisson_ratio * numpy.sin(alfa) * numpy.cos(teta2))
-        acrist = -h * com / R  # A in Eq 17
-
-
-        acmax = acrist * s2max
-        g = gamma * acrist * R / kp2
-        # FIX (bug #3, 2026): guard the division when acmax == 0 (alfa == 0 => A == 0). kap (= beta
-        # = Omega / A) is unused in the symmetric (alfa == 0) Bessel branch, so 0.0 is a safe
-        # placeholder; this only avoids a 0/0 nan and its RuntimeWarning.
-        kap = (u2max / acmax) if acmax != 0 else 0.0  # beta = Omega / A
-
-        pe = p * R / (gamma ** 2 * (R - p * mu2) - g * p)
-
-        # WARNING DIFFERNT FROM Fig 2 (+p)
-
-        # pe = p * R / (gamma**2 * (R + p * mu2) - g * p)
-        if self._verbose:
-            print("alfa:", alfa)
-            print("teta1, teta2, teta:", teta1, teta2, teta)
-            print("t1, t2, t/cos(teta):", t1, t2, thickness / numpy.cos(teta))
-            print("a1, a2:", a1, a2, +thickness * numpy.tan(teta), -thickness * numpy.tan(teta))
-            print("mu1, mu2:", mu1, mu2, +1 / numpy.cos(teta), -1 / numpy.cos(teta))
-            print("acrist, com:", acrist, 0)
-            print("pe:", pe)
-            print("a: ", a, thickness * numpy.sin(teta))
-
-        omega = 0.25 * (t1 - t2) * chizero / a  # omega following the definition found after eq 22
-        omega_real = numpy.real(omega)
-        omega_imag = numpy.imag(omega)
-        xc_over_q = omega_real - t1 * numpy.sin(alfa + teta) / (2 * R)
-
-        return {
-            "a"       : a,
-            "mu1"     : mu1,
-            "mu2"     : mu2,
-            "teta"    : teta,
-            "teta1"   : teta1,
-            "teta2"   : teta2,
-            "alfa"    : alfa,
-            "acrist"  : acrist,
-            "gamma"   : gamma,
-            "lambda1" : lambda1,
-            "omega"   : omega,
-            "t1"      : t1,
-            "a1"      : a1,
-            "a2"      : a2,
-            "g"       : g,
-            "kap"     : kap,
-            "k"       : k,
-            "att"     : att,          # FIX (bug #5, 2026): now returned so eq30 can apply sqrt(att)
-            "chih2"   : chih2,
-            "chizero" : chizero,      # 2026-11: with t2, for the full K_1 (phase and modulus) in eq30
-            "t2"      : t2,
-            "chih"    : chih,         # 2026-12: for the constant K_2 K_3 of the propagator
-            }
-
+        """Constants for eq. 30 (finite p, q = 0): see :meth:`_calculate_constants`."""
+        kw = self._calculate_constants()
+        for key in ("pe", "acmax", "kiny"):
+            kw.pop(key)
+        return kw
 
     def _calculate_constats_for_equation31_2016(self):
-        """
-        Compute and pack the constants needed by :meth:`_equation31_2016` (finite
-        p, finite q; the general case used by :meth:`qscan`). Includes the
-        effective distances pe (qe and Be are derived inside the evaluator from
-        the running q), omega, g, kap, att and the susceptibilities.
-
-        Returns
-        -------
-        dict
-            Keyword arguments consumed by :meth:`_equation31_2016`.
-        """
-        photon_energy_in_keV = self._photon_energy_in_keV
-        p = self._p
-        alfa = self._alfa_deg * numpy.pi / 180
-        R = self._R
-        poisson_ratio = self._poisson_ratio
-        thickness = self._thickness
-
-        teta, chizero, chih, chimh = self.get_crystal_data()
-
-        lambda1 = codata.h * codata.c / codata.e / (photon_energy_in_keV * 1e3) * 1e3  # in mm
-        # CONVENTION (2026-10): chih2 = chi_h * chi_hbar, with chih and chimh the conjugated (exp(-iwt))
-        # Fourier coefficients from get_crystal_data(). For Si Im(chi_h*chi_hbar) < 0, as in GSdR2022
-        # Table 1. (GF2013 quotes +3.26e-12 at 8.3 keV, the exp(+iwt) value, mixed with exp(-iwt) formulas.)
-        chih2 = chih * chimh
-        if self._chih2 is not None: chih2 = self._chih2  # FEATURE (2026): user-supplied override
-
-        if self._verbose:
-            print("photon_energy_in_keV:", photon_energy_in_keV)
-            print("lambda1 in mm:", lambda1)
-            print("lambda1 in m, A:", lambda1 * 1e-3, lambda1 * 1e-3 * 1e10)
-            print("CrystalSi 111")
-            print("teta_deg:", teta * 180 / numpy.pi)
-            print("p:", p)
-            print("R:", R)
-            print("chizero:", chizero)
-            print("chih:", chih)
-            print("chimh:", chimh)
-            print("chih*chihbar:", chih2)
-
-
-
-        k = 2 * numpy.pi / lambda1
-        h = 2 * k * numpy.sin(teta)
-
-
-        u2 = 0.25 * chih2 * k ** 2
-        raygam = R * numpy.cos(teta)
-        kp = k * numpy.sin(2 * teta)
-        kp2 = kp * numpy.sin(2 * teta)
-
-        #
-        # TODO: Not working for alfa_deg=0
-        #
-
-
-        teta1 = alfa + teta
-        teta2 = alfa - teta
-        SG = None
-        fam1 = numpy.sin(teta1)
-        fam2 = numpy.sin(teta2)
-        gam1 = numpy.cos(teta1)
-        gam2 = numpy.cos(teta2)
-
-
-        t1 = thickness / gam1
-        t2 = thickness / gam2
-        qpoly = p * R * gam2 / (2 * p + R * gam1)
-        att = numpy.exp(-k * 0.5 * (t1 + t2) * numpy.imag(chizero))
-        # FEATURE (2026): disable the normal-absorption factor to reproduce paper2013.py (attsym=1).
-        if not self._apply_absorption: att = 1.0
-        s2max = 0.25 * t1 * t2
-        u2max = u2 * s2max  # Omega = k**2 chi_h chi_hbar / 4 ? (end of pag 490)
-        gamma = t2 / t1
-        a = numpy.sin(2 * teta) * t1 * 0.5
-        kin = 0.25 * (t1 - t2) * chizero / a
-        kinx = numpy.real(kin)
-        kiny = numpy.imag(kin)
-        com = numpy.sin(alfa) * (1 + gam1 * gam2 * (1 + poisson_ratio))
-        kp3 = 0.5 * k * (gamma * a) ** 2
-        mu1 = (numpy.cos(alfa) * 2 * fam1 * gam1 + numpy.sin(alfa) * (fam1 ** 2 + poisson_ratio * gam1 ** 2)) / (
-                    numpy.sin(2 * teta) * numpy.cos(teta))
-        mu2 = (numpy.cos(alfa) * 2 * fam2 * gam2 + numpy.sin(alfa) * (fam2 ** 2 + poisson_ratio * gam2 ** 2)) / (
-                    numpy.sin(2 * teta) * numpy.cos(teta))
-        a1 = (thickness / numpy.cos(teta)) * (
-                    numpy.cos(alfa) * numpy.sin(teta1) + poisson_ratio * numpy.sin(alfa) * numpy.cos(teta1))
-        a2 = (thickness / numpy.cos(teta)) * (
-                    numpy.cos(alfa) * numpy.sin(teta2) + poisson_ratio * numpy.sin(alfa) * numpy.cos(teta2))
-        acrist = -h * com / R  # A in Eq 17
-
-
-        acmax = acrist * s2max
-        g = gamma * acrist * R / kp2
-        # FIX (bug #3, 2026): guard the division when acmax == 0 (alfa == 0 => A == 0). kap (= beta
-        # = Omega / A) is unused in the symmetric (alfa == 0) Bessel branch, so 0.0 is a safe
-        # placeholder; this only avoids a 0/0 nan and its RuntimeWarning.
-        kap = (u2max / acmax) if acmax != 0 else 0.0  # beta = Omega / A
-
-        pe = p * R / (gamma ** 2 * (R - p * mu2) - g * p)
-
-        # WARNING DIFFERNT FROM Fig 2 (+p)
-
-        # pe = p * R / (gamma**2 * (R + p * mu2) - g * p)
-        if self._verbose:
-            print("alfa:", alfa)
-            print("teta1, teta2, teta:", teta1, teta2, teta)
-            print("t1, t2, t/cos(teta):", t1, t2, thickness / numpy.cos(teta))
-            print("a1, a2:", a1, a2, +thickness * numpy.tan(teta), -thickness * numpy.tan(teta))
-            print("mu1, mu2:", mu1, mu2, +1 / numpy.cos(teta), -1 / numpy.cos(teta))
-            print("acrist, com:", acrist, 0)
-            print("pe:", pe)
-            print("a: ", a, thickness * numpy.sin(teta))
-            print("pe:", pe)
-
-        omega = 0.25 * (t1 - t2) * chizero / a  # omega following the definition found after eq 22
-        omega_real = numpy.real(omega)
-        omega_imag = numpy.imag(omega)
-        xc_over_q = omega_real - t1 * numpy.sin(alfa + teta) / (2 * R)
-
-        return {
-            "a"       : a,
-            "mu1"     : mu1,
-            "mu2"     : mu2,
-            "teta"    : teta,
-            "teta1"   : teta1,
-            "teta2"   : teta2,
-            "alfa"    : alfa,
-            "acrist"  : acrist,
-            "gamma"   : gamma,
-            "lambda1" : lambda1,
-            "omega"   : omega,
-            "t1"      : t1,
-            "a1"      : a1,
-            "a2"      : a2,
-            "g"       : g,
-            "kap"     : kap,
-            "k"       : k,
-            "pe"      : pe,           # used in eq 31
-            "acmax"   : acmax,        # used in eq 31
-            "kiny"    : kiny,         # used in eq 31
-            "att"     : att,          # used in eq 31
-            "chizero" : chizero,      # used in eq 31
-            "t2"      : t2,           # used in eq 31
-            "chih2"   : chih2,        # used in eq 31
-            "chih"    : chih,         # 2026-12: for the constant K_2 K_3 of the propagator
-            }
+        """Constants for eq. 31 (finite p and q), eq. 28 and the diffraction profile: see :meth:`_calculate_constants`."""
+        return self._calculate_constants()
 
     #
     # q-scan % Guigay&Ferrero 2016 eq 31
@@ -1918,12 +1644,12 @@ class LaueCrystalFocusing():
         kwds_eq31 = self._calculate_constats_for_equation31_2016()
         a = kwds_eq31['a']
 
-        print("Calculating q-scan at p=%.3f mm..." % self._p)
+        self._print("Calculating q-scan at p=%.3f mm..." % self._p)
         t0 = time.time()
-        print(f"Progress: 0%")
+        self._print(f"Progress: 0%")
         for j in range(qq.size):
             progress = (j + 1) / qq.size * 100
-            if progress % 10 < (1 / qq.size * 100):  print(f"Progress: {progress:.0f}%")
+            if progress % 10 < (1 / qq.size * 100):  self._print(f"Progress: {progress:.0f}%")
 
             if qq[j] == 0:
                 if self._p == 0.0:
@@ -1945,8 +1671,8 @@ class LaueCrystalFocusing():
                     xc = self._xc_equation31(qq[j], **kwds_eq31)
                     amplitude = self._equation31_2016(xc, qq[j], **kwds_eq31)
                 yy_amplitude[j] = amplitude
-        print(f"Progress: 100%")
-        print("Calculation time: ", time.time() - t0)
+        self._print(f"Progress: 100%")
+        self._print("Calculation time: ", time.time() - t0)
 
         return qq, yy_amplitude
 
