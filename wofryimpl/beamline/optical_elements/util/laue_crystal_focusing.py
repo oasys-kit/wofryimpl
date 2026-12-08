@@ -776,10 +776,12 @@ class LaueCrystalFocusing():
         The complex diffraction profile is the Fourier transform (Fraunhofer /
         far-field limit) of the exit-surface field D_h(x):
 
-            D_h(theta) = integral_{-a}^{+a} D_h(x, q=0) exp(i k theta x) dx,
+            D_h(theta) = integral_{-a}^{+a} D_h(x, q=0) exp(-i k theta x) dx,
 
         where theta is the observation angle around the diffracted-beam
-        direction and a = t sin(2 theta_B) / 2 is the half-width of the
+        direction, with the sign of the far-field position x/q (the same
+        convention as the WOFRY Fraunhofer propagator, whose kernel is
+        exp(-i k x x'/q)), and a = t sin(2 theta_B) / 2 is the half-width of the
         Borrmann fan on the exit surface. The exit field D_h(x, q=0) is the
         point-source (p = q = 0) field of Guigay & Ferrero 2016 (GF2016)
         eq. 23 (Kummer form, asymmetric case) or, for alfa == 0, the Bessel
@@ -1119,7 +1121,7 @@ class LaueCrystalFocusing():
         exit-surface field over the Borrmann fan x in [-a, a]:
 
             D_h(inclination) = integral_{-a}^{+a} D_h(x, q=0)
-                                   exp(i k x inclination) dx.
+                                   exp(-i k x inclination) dx.
 
         The integrand D_h(x, q=0) is the GF2016 eq. 23 exit field (Bessel
         form for alfa == 0, Kummer form otherwise) --- identical to the
@@ -1161,7 +1163,7 @@ class LaueCrystalFocusing():
                 Q2 = -1j * k * (mu1 * (a + x)**2 - a1 * (a + x)) / (2 * self._R)  # 2026-12: as in the paper
 
             A = numpy.exp(Q1 + Q2)
-            amplitude[i] = A * kum * numpy.exp(1j * k * x * inclination)
+            amplitude[i] = A * kum * numpy.exp(-1j * k * x * inclination)
 
         # FIX (2026-11): normal absorption (gated by apply_absorption), as in eq. 23.
         # 2026-11: full K_1 (phase and modulus), as in the paper.
@@ -1205,7 +1207,7 @@ class LaueCrystalFocusing():
         x in [-a, a], and its Fourier transform is then evaluated at every
         angle in ``THETA``:
 
-            D_h(theta) = integral_{-a}^{+a} D_h(x, q=0) exp(i k x theta) dx.
+            D_h(theta) = integral_{-a}^{+a} D_h(x, q=0) exp(-i k x theta) dx.
 
         This is the far-field (q -> infinity) limit of the propagated field
         GF2016 eq. 24. The keyword arguments are the precomputed constants
@@ -1233,7 +1235,7 @@ class LaueCrystalFocusing():
 
         AMPLITUDE_INTEGRATED = numpy.zeros_like(THETA, dtype=complex)
         for i, inclination in enumerate(THETA):
-            AMPLITUDE_INTEGRATED[i] = trapezoid(amplitude * numpy.exp(1j * k * X * inclination), x=X)
+            AMPLITUDE_INTEGRATED[i] = trapezoid(amplitude * numpy.exp(-1j * k * X * inclination), x=X)
         # FIX (2026-11): normal absorption (gated by apply_absorption), as in eq. 23. It was missing,
         # so that the profile did not depend on apply_absorption.
         # 2026-11: full K_1 (phase and modulus), as in the paper.
