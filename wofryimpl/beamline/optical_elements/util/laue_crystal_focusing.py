@@ -706,7 +706,8 @@ class LaueCrystalFocusing():
                                      a_center=0.0,
                                      filename="",
                                      flag_x_window=0,
-                                     x_half_width=0.1):
+                                     x_half_width=0.1,
+                                     f_input_wave=0):
         """
         Exit-surface field for an arbitrary incident field (rather than a point
         source), using GF2016 eq. 28: D_h(x) is the integral of the incident
@@ -715,14 +716,24 @@ class LaueCrystalFocusing():
 
         Parameters
         ----------
-        Phi : ndarray of complex, optional
+        Phi : ndarray of complex, or callable, optional
             Incident complex amplitude on the entrance surface; defaults to a
-            uniform (plane-wave) field.
+            uniform (plane-wave) field. With ``f_input_wave=0``, the values at
+            the points ``Phi_tau``; with ``f_input_wave=1``, a function
+            ``Phi(tau)`` returning the complex amplitude at an array of points
+            tau (mm).
         Phi_tau : ndarray, optional
-            Entrance-surface coordinates tau (mm) for ``Phi``; interpolated
-            internally. Defaults to the x grid.
+            Entrance-surface coordinates tau (mm) for ``Phi`` when
+            ``f_input_wave=0``: ``Phi`` is interpolated linearly between them
+            and is 0 outside. Defaults to the x grid. Ignored when
+            ``f_input_wave=1``.
         npoints_x, a_factor, a_center, filename, flag_x_window, x_half_width :
             As in :meth:`xscan`.
+        f_input_wave : int, optional
+            0 (default): ``Phi`` is an array sampled at ``Phi_tau``.
+            1: ``Phi`` is a function of tau, evaluated exactly at the
+            integration points (no interpolation; faster and exact for an
+            analytic wave).
 
         Returns
         -------
@@ -745,31 +756,40 @@ class LaueCrystalFocusing():
         xx = self._x_grid(a, npoints_x, a_factor, a_center, flag_x_window, x_half_width)
         yy_amplitude = numpy.zeros_like(xx, dtype=complex)
 
-        ##
-        if Phi is None: Phi = numpy.ones_like(xx, dtype=complex)
-        if Phi_tau is None: Phi_tau = xx
-        ##
-
-
-        # interpolator
-        # FIX (2026-11): interpolate the real and imaginary parts of the incident field. The former
-        # interpolation of modulus and wrapped phase is wrong across every 2 pi wrap of the phase.
-        Phi = numpy.asarray(Phi, dtype=complex)
-        Phi_tau = numpy.asarray(Phi_tau, dtype=float)
-        i_re = interpolate.interp1d(Phi_tau, Phi.real, kind='linear', bounds_error=False, fill_value=0)
-        i_im = interpolate.interp1d(Phi_tau, Phi.imag, kind='linear', bounds_error=False, fill_value=0)
-        # FIX (2026-12): the field is 0 outside [Phi_tau.min(), Phi_tau.max()] (a truncated incident beam), but an
-        # integration point that lies outside only by rounding is moved onto the edge of the grid. Otherwise a field
-        # given exactly over the Borrmann fan, [gamma(x-a), gamma(x+a)], loses its end points, where |G| is
-        # largest (an error of 0.7% in the acceptance of a flat diamond 111 crystal at 17 keV, alpha = 10 deg).
-        tau_lo, tau_hi = Phi_tau.min(), Phi_tau.max()
-        tol = 1e-9 * max(tau_hi - tau_lo, abs(tau_lo), abs(tau_hi))
-        def _snap(t):
-            t = numpy.asarray(t, dtype=float)
-            t = numpy.where((t < tau_lo) & (t >= tau_lo - tol), tau_lo, t)
-            return numpy.where((t > tau_hi) & (t <= tau_hi + tol), tau_hi, t)
-        f_re = lambda t: i_re(_snap(t))
-        f_im = lambda t: i_im(_snap(t))
+        if f_input_wave == 1:
+            # FEATURE (2026-12): incident field given as a function of tau, evaluated at the integration points.
+            if Phi is None: Phi = lambda t: numpy.ones_like(t, dtype=complex)
+            if not callable(Phi): raise ValueError("f_input_wave=1: Phi must be a function of tau (mm)")
+            last = {}
+            def _phi(t):   # f_re and f_im are called with the same tau array: evaluate Phi only once
+                if last.get("t") is not t:
+                    last["t"], last["v"] = t, numpy.asarray(Phi(t), dtype=complex)
+                return last["v"]
+            f_re = lambda t: _phi(t).real
+            f_im = lambda t: _phi(t).imag
+        elif f_input_wave == 0:
+            if Phi is None: Phi = numpy.ones_like(xx, dtype=complex)
+            if Phi_tau is None: Phi_tau = xx
+            # FIX (2026-11): interpolate the real and imaginary parts of the incident field. The former
+            # interpolation of modulus and wrapped phase is wrong across every 2 pi wrap of the phase.
+            Phi = numpy.asarray(Phi, dtype=complex)
+            Phi_tau = numpy.asarray(Phi_tau, dtype=float)
+            i_re = interpolate.interp1d(Phi_tau, Phi.real, kind='linear', bounds_error=False, fill_value=0)
+            i_im = interpolate.interp1d(Phi_tau, Phi.imag, kind='linear', bounds_error=False, fill_value=0)
+            # FIX (2026-12): the field is 0 outside [Phi_tau.min(), Phi_tau.max()] (a truncated incident beam), but an
+            # integration point that lies outside only by rounding is moved onto the edge of the grid. Otherwise a
+            # field given exactly over the Borrmann fan, [gamma(x-a), gamma(x+a)], loses its end points, where |G| is
+            # largest (an error of 0.7% in the acceptance of a flat diamond 111 crystal at 17 keV, alpha = 10 deg).
+            tau_lo, tau_hi = Phi_tau.min(), Phi_tau.max()
+            tol = 1e-9 * max(tau_hi - tau_lo, abs(tau_lo), abs(tau_hi))
+            def _snap(t):
+                t = numpy.asarray(t, dtype=float)
+                t = numpy.where((t < tau_lo) & (t >= tau_lo - tol), tau_lo, t)
+                return numpy.where((t > tau_hi) & (t <= tau_hi + tol), tau_hi, t)
+            f_re = lambda t: i_re(_snap(t))
+            f_im = lambda t: i_im(_snap(t))
+        else:
+            raise ValueError("f_input_wave must be 0 (array) or 1 (function)")
 
         self._print(f"Progress: 0%")
         for j in range(xx.size):

@@ -120,6 +120,25 @@ class LaueCrystalFocusingTest(unittest.TestCase):
             out.append(abs(D[1]) ** 2)
         self.assertAlmostEqual(out[0] / out[1], 1.0, delta=1e-4)
 
+    def test_external_wavefront_function(self):
+        """incident field given as a function (f_input_wave=1): same result as the sampled field (f_input_wave=0) on a
+        fine grid, and, for the matched wave of a bent crystal, independent of the exit point x."""
+        l = crystal(crystal_descriptor="Diamond", photon_energy_in_keV=17.0, thickness=0.155, R=1000.0, p=0.0,
+                    alfa_deg=10.0, poisson_ratio=0.05)
+        kw = l._calculate_constants()
+        k, a, gamma = kw["k"], kw["a"], kw["gamma"]
+        p_R = gamma ** 2 * 1000.0 / (gamma ** 2 * kw["mu2"] + kw["g"])            # Rowland condition (mm)
+        wave = lambda t: numpy.exp(1j * k * (t ** 2 / (2 * p_R) + 5e-6 * t))
+        x, D1, _ = l.xscan_for_external_wavefront(Phi=wave, npoints_x=3, flag_x_window=1, x_half_width=0.5 * a,
+                                                  f_input_wave=1)
+        tau = numpy.linspace(-1.6 * gamma * a, 1.6 * gamma * a, 200001)
+        x, D0, _ = l.xscan_for_external_wavefront(Phi=wave(tau), Phi_tau=tau, npoints_x=3, flag_x_window=1,
+                                                  x_half_width=0.5 * a, f_input_wave=0)
+        numpy.testing.assert_allclose(abs(D1) ** 2, abs(D0) ** 2, rtol=1e-5)
+        self.assertLess(numpy.ptp(abs(D1) ** 2) / abs(D1[1]) ** 2, 1e-10)               # x-independence
+        with self.assertRaises(ValueError):
+            l.xscan_for_external_wavefront(Phi=wave(tau), npoints_x=3, f_input_wave=1)    # an array with flag 1
+
     def test_virtual_focus_phase(self):
         """the single-integral fields at q < 0 (virtual foci) equal, in modulus and phase, the exit field propagated
         with the Fresnel kernel exp(ikq) exp(ik(x-u)^2/2q) / sqrt(i lambda q), q < 0 (principal root)."""
