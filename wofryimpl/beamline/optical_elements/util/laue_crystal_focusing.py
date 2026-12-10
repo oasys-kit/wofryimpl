@@ -1039,9 +1039,11 @@ class LaueCrystalFocusing():
         # 2026-11: full K_1 (phase and modulus), as in the paper.
         # 2026-11: phases omitted in GF2016 eq. 24 (given for the modulus) restored, as in the paper:
         # exp(ikx^2/2q) (curvature of the field at q, needed to propagate the wavefront further) and the
-        # global factor exp(ikq)/sqrt(i) of the Fresnel propagator.
-        return 2 * trapezoid(y, x=v) * self._k1(k, chizero, t1, t2, att) / numpy.sqrt(numpy.abs(lambda1 * q)) \
-            * numpy.exp(1j * k * x ** 2 / 2 / q) * numpy.exp(1j * k * q) / numpy.sqrt(1j) \
+        # global factor exp(ikq) of the Fresnel propagator.
+        # 2026-12: Fresnel normalization 1/sqrt(i lambda q) with q, not |q| (principal root; valid for q < 0, virtual
+        # foci). With |q| and a separate 1/sqrt(i), the phase was wrong by pi/2 for q < 0 (the modulus was right).
+        return 2 * trapezoid(y, x=v) * self._k1(k, chizero, t1, t2, att) / numpy.sqrt(1j * lambda1 * q + 0j) \
+            * numpy.exp(1j * k * x ** 2 / 2 / q) * numpy.exp(1j * k * q) \
             * self._constant_phase(k, mu1, a, a1) * self._k23(k, teta, chih)   # 2026-12: K_2 K_3
 
 ########################################
@@ -1444,8 +1446,9 @@ class LaueCrystalFocusing():
         # asymmetric (gamma != 1) magnitude was off by gamma; symmetric (gamma = 1) was unaffected.
         # FIX (2026-11): complex square root. q*p*Be is negative for virtual foci beyond about q = -p,
         # where the real square root returned NaN.
-        # 2026-11: |q| as in the Fresnel kernel 1/sqrt(i lambda |q|) of the paper (+0j kept for Be < 0).
-        amplitude *= gamma * numpy.sqrt(att / (lambda1 * numpy.abs(q) * self._p * be) + 0j)
+        # 2026-12: q, not |q|, as in the Fresnel kernel 1/sqrt(i lambda q) (principal root of the whole fraction;
+        # q and Be both change sign). With |q| the phase was wrong by +-pi/2 for q < 0 (the modulus was right).
+        amplitude *= gamma * numpy.sqrt(att / (lambda1 * q * self._p * be) + 0j)
         # omitted phase (see just after equation 30); P_g uses the true x.
         amplitude *= numpy.exp(1j * k * x ** 2 / 2 / q) * \
                      numpy.exp(1j * k * s ** 2 / 2 / self._p) * \

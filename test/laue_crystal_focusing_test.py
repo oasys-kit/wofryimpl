@@ -120,6 +120,24 @@ class LaueCrystalFocusingTest(unittest.TestCase):
             out.append(abs(D[1]) ** 2)
         self.assertAlmostEqual(out[0] / out[1], 1.0, delta=1e-4)
 
+    def test_virtual_focus_phase(self):
+        """the single-integral fields at q < 0 (virtual foci) equal, in modulus and phase, the exit field propagated
+        with the Fresnel kernel exp(ikq) exp(ik(x-u)^2/2q) / sqrt(i lambda q), q < 0 (principal root)."""
+        for p in (0.0, 29000.0):
+            l = crystal(p=p, integration_points=1000)
+            k, a = l._calculate_constants()["k"], l._calculate_constants()["a"]
+            lam = 2 * numpy.pi / k
+            q = -800.0
+            u, D0, _ = l.xscan(q=0.0, npoints_x=12001, a_factor=1.0 + 0.06 / a, a_center=-l.lateral_shift(0.0))
+            xc = l.lateral_shift(q)
+            x, Dq, _ = l.xscan(q=q, npoints_x=31, a_factor=0.015 / a, a_center=-xc)
+            kern = numpy.exp(1j * k * q) * numpy.exp(1j * k * (x[:, None] - u[None, :]) ** 2 / (2 * q)) \
+                / numpy.sqrt(1j * lam * q + 0j)
+            prop = kern @ D0 * (u[1] - u[0])
+            i = numpy.argmax(numpy.abs(Dq))
+            self.assertAlmostEqual(abs(prop[i] / Dq[i]), 1.0, delta=1e-2)
+            self.assertAlmostEqual(numpy.angle(prop[i] / Dq[i]), 0.0, delta=0.02)
+
     def test_cache_bound(self):
         """the influence-function cache is bounded, and results do not depend on evictions."""
         l = crystal(alfa_deg=1.0, integration_points=200)
