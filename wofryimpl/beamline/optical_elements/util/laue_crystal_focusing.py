@@ -755,8 +755,21 @@ class LaueCrystalFocusing():
         # FIX (2026-11): interpolate the real and imaginary parts of the incident field. The former
         # interpolation of modulus and wrapped phase is wrong across every 2 pi wrap of the phase.
         Phi = numpy.asarray(Phi, dtype=complex)
-        f_re = interpolate.interp1d(Phi_tau, Phi.real, kind='linear', bounds_error=False, fill_value=0)
-        f_im = interpolate.interp1d(Phi_tau, Phi.imag, kind='linear', bounds_error=False, fill_value=0)
+        Phi_tau = numpy.asarray(Phi_tau, dtype=float)
+        i_re = interpolate.interp1d(Phi_tau, Phi.real, kind='linear', bounds_error=False, fill_value=0)
+        i_im = interpolate.interp1d(Phi_tau, Phi.imag, kind='linear', bounds_error=False, fill_value=0)
+        # FIX (2026-12): the field is 0 outside [Phi_tau.min(), Phi_tau.max()] (a truncated incident beam), but an
+        # integration point that lies outside only by rounding is moved onto the edge of the grid. Otherwise a field
+        # given exactly over the Borrmann fan, [gamma(x-a), gamma(x+a)], loses its end points, where |G| is
+        # largest (an error of 0.7% in the acceptance of a flat diamond 111 crystal at 17 keV, alpha = 10 deg).
+        tau_lo, tau_hi = Phi_tau.min(), Phi_tau.max()
+        tol = 1e-9 * max(tau_hi - tau_lo, abs(tau_lo), abs(tau_hi))
+        def _snap(t):
+            t = numpy.asarray(t, dtype=float)
+            t = numpy.where((t < tau_lo) & (t >= tau_lo - tol), tau_lo, t)
+            return numpy.where((t > tau_hi) & (t <= tau_hi + tol), tau_hi, t)
+        f_re = lambda t: i_re(_snap(t))
+        f_im = lambda t: i_im(_snap(t))
 
         self._print(f"Progress: 0%")
         for j in range(xx.size):

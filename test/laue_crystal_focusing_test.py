@@ -102,6 +102,24 @@ class LaueCrystalFocusingTest(unittest.TestCase):
             l.xscan_for_external_wavefront(npoints_x=11)
         self.assertEqual(buf.getvalue(), "")
 
+    def test_external_wavefront_edges(self):
+        """an incident field given exactly over the Borrmann fan keeps its end points (rounding of tau at the edges):
+        same result as the field given on a wider grid. Flat diamond 111, 17 keV, 155 um, alpha = 10 deg."""
+        l = crystal(crystal_descriptor="Diamond", photon_energy_in_keV=17.0, thickness=0.155, R=1e15, p=0.0,
+                    alfa_deg=10.0, poisson_ratio=0.05)
+        theta_B = l.get_crystal_data()[0]
+        al = numpy.radians(10.0)
+        t1 = 0.155 / numpy.cos(al + theta_B)
+        gamma = numpy.cos(al + theta_B) / numpy.cos(al - theta_B)   # as a user computes it (Table 1 of the paper)
+        a = 0.5 * t1 * numpy.sin(2 * theta_B)
+        k = l._calculate_constants()["k"]
+        out = []
+        for tau in (numpy.linspace(-gamma * a, gamma * a, 2000), numpy.linspace(-1.01 * gamma * a, 1.01 * gamma * a, 20001)):
+            x, D, _ = l.xscan_for_external_wavefront(Phi=numpy.exp(1j * k * 3e-6 * tau), Phi_tau=tau, npoints_x=3,
+                                                     flag_x_window=1, x_half_width=1e-6)
+            out.append(abs(D[1]) ** 2)
+        self.assertAlmostEqual(out[0] / out[1], 1.0, delta=1e-4)
+
     def test_cache_bound(self):
         """the influence-function cache is bounded, and results do not depend on evictions."""
         l = crystal(alfa_deg=1.0, integration_points=200)
