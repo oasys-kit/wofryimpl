@@ -136,11 +136,9 @@ class WOLaueCrystal1D(Crystal, OpticalElementDecorator):
         txt += "\n    materials_library = materials_library)"
 
         txt += "\n"
+        # the call to applyOpticalElement is written by the beamline (as for the other elements), not here
         if self._source_flag == 1:
-            txt += "\ninput_wavefront = None"
-            txt += "\noutput_wavefront = optical_element.applyOpticalElement(input_wavefront)"
-        elif self._source_flag == 0:
-            txt += "\noutput_wavefront = optical_element.applyOpticalElement(input_wavefront)"
+            txt += "\ninput_wavefront = None  # point source: the crystal builds its own incident wave"
 
         txt += "\n\n# qq, amplitude = optical_element.qscan(qmin=0.01, qmax=5, qpoints=500)"
         txt += "\n# plot(qq, numpy.abs(amplitude) ** 2, title='q [m]')"
