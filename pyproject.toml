@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wofryimpl"
-version = "1.0.41"
+version = "1.0.42"
 description = "WOFRY (Wave Optics FRamework in pYthon) standard implementation"
 readme = "README.rst"
-license = "GPL-3.0-or-later"
-# license-files = ["LICENSE"]   # <- uncomment if a LICENSE file exists in the repo
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "Manuel Sanchez del Rio", email = "srio@esrf.eu" },
     { name = "Luca Rebuffi", email = "lrebuffi@anl.gov" },
