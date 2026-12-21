@@ -43,13 +43,14 @@ Ask before every commit/push. Final review: 2026-12-21.
 - Order: syned 1.0.58 -> wofry 1.0.37 (syned>=1.0.58; wofryimpl gets syned through wofry)
   -> wofryimpl 1.0.43 (wofry>=1.0.37) -> syned-gui-2 1.0.6 -> OASYS2-SYNED 1.0.13 (syned-gui-2>=1.0.6)
   -> OASYS2-WOFRY 1.0.18 (syned-gui-2>=1.0.6, wofryimpl>=1.0.43).
+- Also shadow4 (syned>=1.0.58) and OASYS2-SHADOW4 (shadow4, syned-gui-2>=1.0.6; now written >=1.0.5).
 - Merge each syned-ai into master/main (pull requests) before publishing.
 
 ## Future (not done, by choice)
 - Lens / CRL upgrade from plain syned (placeholder screen now).
 - No widget mapping: Gaussian Schell model sources (file looks like a generic wavefront), pySRU and h5-file sources.
 - Save the whole canvas as json from a menu (the writer widget covers a chain).
-- Same pattern for shadow4 (S4* classes, OASYS2-SHADOW4 widgets), reusing syned_gui.json_loading.
+- (done) Same pattern for shadow4: see shadow4/plan-for-review.md (branches syned-ai of shadow4, OASYS2-SHADOW4).
 - From the syned plan: several beamlines per json file; Syned menu before Shadow4 (PRIORITY).
 
 ## Decisions (2026-12-21)
