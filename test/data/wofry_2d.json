@@ -1,0 +1,230 @@
+{
+    "CLASS_NAME": "WOBeamline",
+    "CLASS_MODULE": "wofryimpl.beamline.beamline",
+    "SYNED_JSON_VERSION": 1,
+    "light_source": {
+        "CLASS_NAME": "WOLightSource",
+        "CLASS_MODULE": "wofryimpl.propagator.light_source",
+        "name": "Generic Wavefront 2D",
+        "electron_beam": {
+            "CLASS_NAME": "ElectronBeam",
+            "CLASS_MODULE": "syned.storage_ring.electron_beam",
+            "energy_in_GeV": 1.0,
+            "energy_spread": 0.0,
+            "current": 0.1,
+            "number_of_bunches": 400,
+            "moment_xx": 0.0,
+            "moment_xxp": 0.0,
+            "moment_xpxp": 0.0,
+            "moment_yy": 0.0,
+            "moment_yyp": 0.0,
+            "moment_ypyp": 0.0,
+            "dispersion_x": 0.0,
+            "dispersion_y": 0.0,
+            "dispersionp_x": 0.0,
+            "dispersionp_y": 0.0
+        },
+        "magnetic_structure": {
+            "CLASS_NAME": "MagneticStructure",
+            "CLASS_MODULE": "syned.storage_ring.magnetic_structure"
+        },
+        "dimension": 2,
+        "initialize_from": 0,
+        "range_from_h": -0.0005,
+        "range_to_h": 0.0005,
+        "range_from_v": -0.0005,
+        "range_to_v": 0.0005,
+        "steps_start_h": -1e-06,
+        "steps_step_h": 1e-08,
+        "steps_start_v": -1e-06,
+        "steps_step_v": 1e-08,
+        "number_of_points_h": 200,
+        "number_of_points_v": 200,
+        "energy": 10000.0,
+        "sigma_h": 0.0001,
+        "sigma_v": 0.0001,
+        "amplitude": 1.0,
+        "kind_of_wave": 2,
+        "n_h": 0,
+        "n_v": 0,
+        "beta_h": 1.0,
+        "beta_v": 1.0,
+        "units": 0,
+        "wavelength": 1e-10,
+        "initialize_amplitude": 0,
+        "complex_amplitude_re": 1.0,
+        "complex_amplitude_im": 0.0,
+        "phase": 0.0,
+        "radius": 100.0,
+        "center": 0.0,
+        "inclination": 0.0,
+        "gaussian_shift": 0.0,
+        "add_random_phase": 0
+    },
+    "beamline_elements_list": [
+        {
+            "CLASS_NAME": "BeamlineElement",
+            "CLASS_MODULE": "syned.beamline.beamline_element",
+            "optical_element": {
+                "CLASS_NAME": "WOSlit",
+                "CLASS_MODULE": "wofryimpl.beamline.optical_elements.absorbers.slit",
+                "name": "double slit",
+                "boundary_shape": {
+                    "CLASS_NAME": "DoubleRectangle",
+                    "CLASS_MODULE": "syned.beamline.shape",
+                    "patch_list": [
+                        {
+                            "CLASS_NAME": "Rectangle",
+                            "CLASS_MODULE": "syned.beamline.shape",
+                            "x_left": -0.0001,
+                            "x_right": -2e-05,
+                            "y_bottom": -0.0001,
+                            "y_top": 0.0001
+                        },
+                        {
+                            "CLASS_NAME": "Rectangle",
+                            "CLASS_MODULE": "syned.beamline.shape",
+                            "x_left": 2e-05,
+                            "x_right": 0.0001,
+                            "y_bottom": -0.0001,
+                            "y_top": 0.0001
+                        }
+                    ]
+                }
+            },
+            "coordinates": {
+                "CLASS_NAME": "ElementCoordinates",
+                "CLASS_MODULE": "syned.beamline.element_coordinates",
+                "p": 10.0,
+                "q": 0.0,
+                "angle_radial": 0.0,
+                "angle_radial_out": null,
+                "angle_azimuthal": 0.0
+            }
+        },
+        {
+            "CLASS_NAME": "BeamlineElement",
+            "CLASS_MODULE": "syned.beamline.beamline_element",
+            "optical_element": {
+                "CLASS_NAME": "WOLens",
+                "CLASS_MODULE": "wofryimpl.beamline.optical_elements.refractors.lens",
+                "name": "crl",
+                "surface_shapes": [
+                    {
+                        "CLASS_NAME": "Paraboloid",
+                        "CLASS_MODULE": "syned.beamline.shape",
+                        "parabola_parameter": 0.0002,
+                        "at_infinity": 0,
+                        "pole_to_focus": null,
+                        "convexity": 1
+                    },
+                    {
+                        "CLASS_NAME": "Paraboloid",
+                        "CLASS_MODULE": "syned.beamline.shape",
+                        "parabola_parameter": 0.0002,
+                        "at_infinity": 0,
+                        "pole_to_focus": null,
+                        "convexity": 1
+                    }
+                ],
+                "boundary_shape": {
+                    "CLASS_NAME": "Circle",
+                    "CLASS_MODULE": "syned.beamline.shape",
+                    "radius": 0.0005,
+                    "x_center": 0.0,
+                    "y_center": 0.0
+                },
+                "material": "Be",
+                "thickness": 1e-05,
+                "keywords_at_creation": {
+                    "name": "crl",
+                    "number_of_curved_surfaces": 2,
+                    "two_d_lens": 0,
+                    "surface_shape": 0,
+                    "wall_thickness": 1e-05,
+                    "material": "Be",
+                    "refraction_index_delta": 5.3e-07,
+                    "att_coefficient": 0.00357382,
+                    "lens_radius": 0.0002,
+                    "n_lenses": 3,
+                    "aperture_shape": 0,
+                    "aperture_dimension_h": 0.001,
+                    "aperture_dimension_v": 0.001,
+                    "verbose": 1
+                }
+            },
+            "coordinates": {
+                "CLASS_NAME": "ElementCoordinates",
+                "CLASS_MODULE": "syned.beamline.element_coordinates",
+                "p": 1.0,
+                "q": 0.0,
+                "angle_radial": 0.0,
+                "angle_radial_out": null,
+                "angle_azimuthal": 0.0
+            }
+        },
+        {
+            "CLASS_NAME": "BeamlineElement",
+            "CLASS_MODULE": "syned.beamline.beamline_element",
+            "optical_element": {
+                "CLASS_NAME": "WOScreen",
+                "CLASS_MODULE": "wofryimpl.beamline.optical_elements.ideal_elements.screen",
+                "name": "screen",
+                "boundary_shape": null
+            },
+            "coordinates": {
+                "CLASS_NAME": "ElementCoordinates",
+                "CLASS_MODULE": "syned.beamline.element_coordinates",
+                "p": 5.0,
+                "q": 0.0,
+                "angle_radial": 0.0,
+                "angle_radial_out": null,
+                "angle_azimuthal": 0.0
+            }
+        }
+    ],
+    "propagation_info_list": [
+        {
+            "propagator_class_name": "FresnelZoomXY2D",
+            "propagator_handler_name": "FRESNEL_ZOOM_XY_2D",
+            "propagator_additional_parameters_names": [
+                "shift_half_pixel",
+                "magnification_x",
+                "magnification_y"
+            ],
+            "propagator_additional_parameters_values": [
+                1,
+                1.0,
+                1.0
+            ]
+        },
+        {
+            "propagator_class_name": "FresnelZoomXY2D",
+            "propagator_handler_name": "FRESNEL_ZOOM_XY_2D",
+            "propagator_additional_parameters_names": [
+                "shift_half_pixel",
+                "magnification_x",
+                "magnification_y"
+            ],
+            "propagator_additional_parameters_values": [
+                1,
+                1.0,
+                1.0
+            ]
+        },
+        {
+            "propagator_class_name": "FresnelZoomXY2D",
+            "propagator_handler_name": "FRESNEL_ZOOM_XY_2D",
+            "propagator_additional_parameters_names": [
+                "shift_half_pixel",
+                "magnification_x",
+                "magnification_y"
+            ],
+            "propagator_additional_parameters_values": [
+                1,
+                0.5,
+                0.5
+            ]
+        }
+    ]
+}

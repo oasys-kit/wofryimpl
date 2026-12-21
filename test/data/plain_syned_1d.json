@@ -1,0 +1,100 @@
+{
+    "CLASS_NAME": "Beamline",
+    "CLASS_MODULE": "syned.beamline.beamline",
+    "SYNED_JSON_VERSION": 1,
+    "light_source": {
+        "CLASS_NAME": "LightSource",
+        "CLASS_MODULE": "syned.storage_ring.light_source",
+        "name": "Generic Wavefront 1D",
+        "electron_beam": {
+            "CLASS_NAME": "ElectronBeam",
+            "CLASS_MODULE": "syned.storage_ring.electron_beam",
+            "energy_in_GeV": 1.0,
+            "energy_spread": 0.0,
+            "current": 0.1,
+            "number_of_bunches": 400,
+            "moment_xx": 0.0,
+            "moment_xxp": 0.0,
+            "moment_xpxp": 0.0,
+            "moment_yy": 0.0,
+            "moment_yyp": 0.0,
+            "moment_ypyp": 0.0,
+            "dispersion_x": 0.0,
+            "dispersion_y": 0.0,
+            "dispersionp_x": 0.0,
+            "dispersionp_y": 0.0
+        },
+        "magnetic_structure": {
+            "CLASS_NAME": "MagneticStructure",
+            "CLASS_MODULE": "syned.storage_ring.magnetic_structure"
+        }
+    },
+    "beamline_elements_list": [
+        {
+            "CLASS_NAME": "BeamlineElement",
+            "CLASS_MODULE": "syned.beamline.beamline_element",
+            "optical_element": {
+                "CLASS_NAME": "Slit",
+                "CLASS_MODULE": "syned.beamline.optical_elements.absorbers.slit",
+                "name": "slit",
+                "boundary_shape": {
+                    "CLASS_NAME": "Rectangle",
+                    "CLASS_MODULE": "syned.beamline.shape",
+                    "x_left": -5e-05,
+                    "x_right": 5e-05,
+                    "y_bottom": -5e-05,
+                    "y_top": 5e-05
+                }
+            },
+            "coordinates": {
+                "CLASS_NAME": "ElementCoordinates",
+                "CLASS_MODULE": "syned.beamline.element_coordinates",
+                "p": 10.0,
+                "q": 0.0,
+                "angle_radial": 0.0,
+                "angle_radial_out": null,
+                "angle_azimuthal": 0.0
+            }
+        },
+        {
+            "CLASS_NAME": "BeamlineElement",
+            "CLASS_MODULE": "syned.beamline.beamline_element",
+            "optical_element": {
+                "CLASS_NAME": "IdealLens",
+                "CLASS_MODULE": "syned.beamline.optical_elements.ideal_elements.ideal_lens",
+                "name": "lens",
+                "boundary_shape": null,
+                "focal_x": 5.0,
+                "focal_y": null
+            },
+            "coordinates": {
+                "CLASS_NAME": "ElementCoordinates",
+                "CLASS_MODULE": "syned.beamline.element_coordinates",
+                "p": 1.0,
+                "q": 0.0,
+                "angle_radial": 0.0,
+                "angle_radial_out": null,
+                "angle_azimuthal": 0.0
+            }
+        },
+        {
+            "CLASS_NAME": "BeamlineElement",
+            "CLASS_MODULE": "syned.beamline.beamline_element",
+            "optical_element": {
+                "CLASS_NAME": "Screen",
+                "CLASS_MODULE": "syned.beamline.optical_elements.ideal_elements.screen",
+                "name": "screen",
+                "boundary_shape": null
+            },
+            "coordinates": {
+                "CLASS_NAME": "ElementCoordinates",
+                "CLASS_MODULE": "syned.beamline.element_coordinates",
+                "p": 5.0,
+                "q": 0.0,
+                "angle_radial": 0.0,
+                "angle_radial_out": null,
+                "angle_azimuthal": 0.0
+            }
+        }
+    ]
+}

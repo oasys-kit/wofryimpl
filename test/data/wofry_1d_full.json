@@ -1,0 +1,283 @@
+{
+    "CLASS_NAME": "WOBeamline",
+    "CLASS_MODULE": "wofryimpl.beamline.beamline",
+    "SYNED_JSON_VERSION": 1,
+    "light_source": {
+        "CLASS_NAME": "WOLightSource",
+        "CLASS_MODULE": "wofryimpl.propagator.light_source",
+        "name": "Generic Wavefront 1D",
+        "electron_beam": {
+            "CLASS_NAME": "ElectronBeam",
+            "CLASS_MODULE": "syned.storage_ring.electron_beam",
+            "energy_in_GeV": 1.0,
+            "energy_spread": 0.0,
+            "current": 0.1,
+            "number_of_bunches": 400,
+            "moment_xx": 0.0,
+            "moment_xxp": 0.0,
+            "moment_xpxp": 0.0,
+            "moment_yy": 0.0,
+            "moment_yyp": 0.0,
+            "moment_ypyp": 0.0,
+            "dispersion_x": 0.0,
+            "dispersion_y": 0.0,
+            "dispersionp_x": 0.0,
+            "dispersionp_y": 0.0
+        },
+        "magnetic_structure": {
+            "CLASS_NAME": "MagneticStructure",
+            "CLASS_MODULE": "syned.storage_ring.magnetic_structure"
+        },
+        "dimension": 1,
+        "initialize_from": 0,
+        "range_from_h": -0.0005,
+        "range_to_h": 0.0005,
+        "range_from_v": -1e-06,
+        "range_to_v": 1e-06,
+        "steps_start_h": -1e-06,
+        "steps_step_h": 1e-08,
+        "steps_start_v": -1e-06,
+        "steps_step_v": 1e-08,
+        "number_of_points_h": 1000,
+        "number_of_points_v": 100,
+        "energy": 10000.0,
+        "sigma_h": 0.0001,
+        "sigma_v": 1e-07,
+        "amplitude": 1.0,
+        "kind_of_wave": 2,
+        "n_h": 0,
+        "n_v": 0,
+        "beta_h": 1.0,
+        "beta_v": 1.0,
+        "units": 0,
+        "wavelength": 1e-10,
+        "initialize_amplitude": 0,
+        "complex_amplitude_re": 1.0,
+        "complex_amplitude_im": 0.0,
+        "phase": 0.0,
+        "radius": 100.0,
+        "center": 0.0,
+        "inclination": 0.0,
+        "gaussian_shift": 0.0,
+        "add_random_phase": 0
+    },
+    "beamline_elements_list": [
+        {
+            "CLASS_NAME": "BeamlineElement",
+            "CLASS_MODULE": "syned.beamline.beamline_element",
+            "optical_element": {
+                "CLASS_NAME": "WOSlit1D",
+                "CLASS_MODULE": "wofryimpl.beamline.optical_elements.absorbers.slit",
+                "name": "slit",
+                "boundary_shape": {
+                    "CLASS_NAME": "Rectangle",
+                    "CLASS_MODULE": "syned.beamline.shape",
+                    "x_left": -0.0002,
+                    "x_right": 0.0002,
+                    "y_bottom": -0.0002,
+                    "y_top": 0.0002
+                }
+            },
+            "coordinates": {
+                "CLASS_NAME": "ElementCoordinates",
+                "CLASS_MODULE": "syned.beamline.element_coordinates",
+                "p": 10.0,
+                "q": 0.0,
+                "angle_radial": 0.0,
+                "angle_radial_out": null,
+                "angle_azimuthal": 0.0
+            }
+        },
+        {
+            "CLASS_NAME": "BeamlineElement",
+            "CLASS_MODULE": "syned.beamline.beamline_element",
+            "optical_element": {
+                "CLASS_NAME": "WOMirror1D",
+                "CLASS_MODULE": "wofryimpl.beamline.optical_elements.mirrors.mirror",
+                "name": "mirror",
+                "surface_shape": {
+                    "CLASS_NAME": "EllipticalCylinder",
+                    "CLASS_MODULE": "syned.beamline.shape",
+                    "min_axis": 0.08485268646322237,
+                    "maj_axis": 30.0,
+                    "p_focus": 20.0,
+                    "convexity": 0,
+                    "cylinder_direction": 0
+                },
+                "boundary_shape": null,
+                "coating": null,
+                "coating_thickness": null,
+                "keywords_at_creation": {
+                    "name": "mirror",
+                    "shape": 2,
+                    "flip": 0,
+                    "p_focus": 20.0,
+                    "q_focus": 10.0,
+                    "grazing_angle_in": 0.003,
+                    "p_distance": 10.0,
+                    "q_distance": 5.0,
+                    "zoom_factor": 0.5,
+                    "error_flag": 0,
+                    "error_file": "",
+                    "error_file_oversampling_factor": 1.0,
+                    "mirror_length": 0.4,
+                    "mirror_points": 800,
+                    "write_profile": 0,
+                    "verbose": 1
+                }
+            },
+            "coordinates": {
+                "CLASS_NAME": "ElementCoordinates",
+                "CLASS_MODULE": "syned.beamline.element_coordinates",
+                "p": 0.0,
+                "q": 0.0,
+                "angle_radial": 0.0,
+                "angle_radial_out": null,
+                "angle_azimuthal": 0.0
+            }
+        },
+        {
+            "CLASS_NAME": "BeamlineElement",
+            "CLASS_MODULE": "syned.beamline.beamline_element",
+            "optical_element": {
+                "CLASS_NAME": "WOLens1D",
+                "CLASS_MODULE": "wofryimpl.beamline.optical_elements.refractors.lens",
+                "name": "crl",
+                "surface_shapes": [
+                    {
+                        "CLASS_NAME": "Plane",
+                        "CLASS_MODULE": "syned.beamline.shape"
+                    },
+                    {
+                        "CLASS_NAME": "Plane",
+                        "CLASS_MODULE": "syned.beamline.shape"
+                    }
+                ],
+                "boundary_shape": null,
+                "material": "Be",
+                "thickness": 5e-05,
+                "keywords_at_creation": {
+                    "shape": 1,
+                    "radius": 0.0002,
+                    "lens_aperture": 0.001,
+                    "wall_thickness": 5e-05,
+                    "refraction_index_delta": 5.3e-07,
+                    "att_coefficient": 0.00357382,
+                    "number_of_curved_surfaces": 2,
+                    "n_lenses": 3,
+                    "error_flag": 0,
+                    "error_file": "",
+                    "error_edge_management": 0,
+                    "write_profile_flag": 0,
+                    "write_profile": "",
+                    "mis_flag": 0,
+                    "xc": 0,
+                    "ang_rot": 0,
+                    "wt_offset_ffs": 0,
+                    "offset_ffs": 0,
+                    "tilt_ffs": 0,
+                    "wt_offset_bfs": 0,
+                    "offset_bfs": 0,
+                    "tilt_bfs": 0,
+                    "verbose": 1
+                }
+            },
+            "coordinates": {
+                "CLASS_NAME": "ElementCoordinates",
+                "CLASS_MODULE": "syned.beamline.element_coordinates",
+                "p": 1.0,
+                "q": 0.0,
+                "angle_radial": 0.0,
+                "angle_radial_out": null,
+                "angle_azimuthal": 0.0
+            }
+        },
+        {
+            "CLASS_NAME": "BeamlineElement",
+            "CLASS_MODULE": "syned.beamline.beamline_element",
+            "optical_element": {
+                "CLASS_NAME": "WOToolbox1D",
+                "CLASS_MODULE": "wofryimpl.beamline.optical_elements.ideal_elements.toolbox",
+                "name": "toolbox",
+                "shift_center": 1e-06,
+                "crop_factor": 0.8,
+                "abscissas_factor": 1.0,
+                "change_photon_energy": 0,
+                "new_photon_energy": 0.0,
+                "angular_shift": 0.0,
+                "mirror": 0
+            },
+            "coordinates": {
+                "CLASS_NAME": "ElementCoordinates",
+                "CLASS_MODULE": "syned.beamline.element_coordinates",
+                "p": 0.0,
+                "q": 0.0,
+                "angle_radial": 0.0,
+                "angle_radial_out": null,
+                "angle_azimuthal": 0.0
+            }
+        },
+        {
+            "CLASS_NAME": "BeamlineElement",
+            "CLASS_MODULE": "syned.beamline.beamline_element",
+            "optical_element": {
+                "CLASS_NAME": "WOScreen1D",
+                "CLASS_MODULE": "wofryimpl.beamline.optical_elements.ideal_elements.screen",
+                "name": "screen",
+                "boundary_shape": null
+            },
+            "coordinates": {
+                "CLASS_NAME": "ElementCoordinates",
+                "CLASS_MODULE": "syned.beamline.element_coordinates",
+                "p": 4.0,
+                "q": 0.0,
+                "angle_radial": 0.0,
+                "angle_radial_out": null,
+                "angle_azimuthal": 0.0
+            }
+        }
+    ],
+    "propagation_info_list": [
+        {
+            "propagator_class_name": "FresnelZoom1D",
+            "propagator_handler_name": "FRESNEL_ZOOM_1D",
+            "propagator_additional_parameters_names": [
+                "magnification_x"
+            ],
+            "propagator_additional_parameters_values": [
+                2.0
+            ]
+        },
+        {},
+        {
+            "propagator_class_name": "FresnelZoom1D",
+            "propagator_handler_name": "FRESNEL_ZOOM_1D",
+            "propagator_additional_parameters_names": [
+                "magnification_x"
+            ],
+            "propagator_additional_parameters_values": [
+                1.0
+            ]
+        },
+        {
+            "propagator_class_name": "FresnelZoom1D",
+            "propagator_handler_name": "FRESNEL_ZOOM_1D",
+            "propagator_additional_parameters_names": [
+                "magnification_x"
+            ],
+            "propagator_additional_parameters_values": [
+                1.0
+            ]
+        },
+        {
+            "propagator_class_name": "FresnelZoom1D",
+            "propagator_handler_name": "FRESNEL_ZOOM_1D",
+            "propagator_additional_parameters_names": [
+                "magnification_x"
+            ],
+            "propagator_additional_parameters_values": [
+                0.5
+            ]
+        }
+    ]
+}
