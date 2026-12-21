@@ -466,11 +466,10 @@ class UndulatorCoherentModeDecomposition1D():
 
 
 if __name__ == "__main__":
-    from srxraylib.plot.gol import plot, plot_image, plot_table, set_qt
+    from srxraylib.plot.gol import plot, plot_image, plot_table
     from syned.storage_ring.electron_beam import ElectronBeam
     from syned.storage_ring.magnetic_structures.undulator import Undulator
 
-    set_qt()
 
     # definitions with syned compatibility
     ebeam = ElectronBeam(energy_in_GeV=6.0, current = 0.2)

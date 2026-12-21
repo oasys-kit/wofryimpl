@@ -1735,7 +1735,7 @@ class LaueCrystalFocusing():
 
 if __name__ == "__main__":
 
-    from srxraylib.plot.gol import plot, set_qt, plot_show
+    from srxraylib.plot.gol import plot, plot_show
 
     # Fig 5
     if False:

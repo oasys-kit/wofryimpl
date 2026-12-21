@@ -1129,8 +1129,6 @@ class S4Conic(S4OpticalSurface):
 
 
 if __name__ == "__main__":
-    from srxraylib.plot.gol import set_qt
-    set_qt()
 
     if False:
         p = 13.73 + 13.599
