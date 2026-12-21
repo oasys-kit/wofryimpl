@@ -183,8 +183,12 @@ class GenericWavefront1DTest(unittest.TestCase):
 
         wf1.set_gaussian_hermite_mode(sigma_x, mode_x, amplitude=1.0)
 
-
-        numpy.testing.assert_almost_equal(wf1.get_amplitude()[30],23.9419082194,5)
+        # since wofry d8f9ffd (2019) the mode is weighted by sqrt(eigenvalue) of the Gaussian Schell model
+        # (default beta=100); the normalized mode phi_n itself is unchanged.
+        from wofry.propagator.util.gaussian_schell_model import GaussianSchellModel1D
+        eigenvalue = GaussianSchellModel1D(1.0, sigma_x, 100.0 * sigma_x).beta(mode_x)
+        numpy.testing.assert_almost_equal(wf1.get_amplitude()[30] / numpy.sqrt(eigenvalue), 23.9419082194, 5)
+        numpy.testing.assert_almost_equal(wf1.get_amplitude()[30], 0.379037358878, 10)
 
         if do_plot:
             from srxraylib.plot.gol import plot
@@ -498,7 +502,12 @@ class GenericWavefront2DTest(unittest.TestCase):
         wf1.set_gaussian_hermite_mode(sigma_x, sigma_y, mode_x, mode_y, amplitude=1.0)
 
 
-        numpy.testing.assert_almost_equal(wf1.get_amplitude()[30,40],1383.76448118,3)
+        # since wofry d8f9ffd (2019) the mode is weighted by sqrt(eigenvalue) of the Gaussian Schell model
+        # (default betax=betay=100); the normalized mode phi_nm itself is unchanged.
+        from wofry.propagator.util.gaussian_schell_model import GaussianSchellModel2D
+        eigenvalue = GaussianSchellModel2D(1.0, sigma_x, 100.0 * sigma_x, sigma_y, 100.0 * sigma_y).beta(mode_x, mode_y)
+        numpy.testing.assert_almost_equal(wf1.get_amplitude()[30,40] / numpy.sqrt(eigenvalue), 1383.76448118, 3)
+        numpy.testing.assert_allclose(wf1.get_amplitude()[30,40], 2.4516779632e-07, rtol=1e-9)
 
         if do_plot:
             from srxraylib.plot.gol import plot_image
