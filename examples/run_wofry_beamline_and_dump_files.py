@@ -586,7 +586,7 @@ def create_json_full_beamline():
     #
     # and back to wofryimpl (2D elements): upgrade() is the inverse of downgrade()
     #
-    from wofryimpl.upgrade import upgrade
+    from wofryimpl.util.json_upgrade import upgrade
     wofry_beamline, report = upgrade(syned_beamline, dimension=2)
     print("\n".join(report))
     assert wofry_beamline.get_beamline_elements_number() == beamline1.get_beamline_elements_number()

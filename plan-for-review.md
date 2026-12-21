@@ -22,7 +22,7 @@ Ask before every commit/push. Final review: 2026-12-21.
 - examples/json_tools.py removed (examples use syned.util.json_tools); docs/json.rst.
 
 ### 3b. Compatibility syned <-> wofryimpl
-- downgrade (syned.util.downgrade) and upgrade (wofryimpl.upgrade): Python functions and command line.
+- downgrade (syned.util.downgrade) and upgrade (wofryimpl.util.json_upgrade): Python functions and command line.
 - Upgrade: Screen, Slit, BeamStopper, IdealLens (1D/2D), Mirror (1D: plane, sphere, ellipse, parabola),
   Laue crystal (1D); anything else becomes a WOScreen with the same name (reported).
 - The example run_wofry_beamline_and_dump_files.py also writes beamline_syned.json.

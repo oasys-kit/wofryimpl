@@ -19,7 +19,7 @@ afterwards (WOBeamline.get_propagation_info_list()).
 
 Command line:
 
-    python -m wofryimpl.upgrade in.json out.json --dimension 1
+    python -m wofryimpl.util.json_upgrade in.json out.json --dimension 1
 """
 import argparse
 import sys
@@ -202,7 +202,7 @@ def upgrade_file(file_in, file_out, dimension=1, light_source_parameters=None):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="python -m wofryimpl.upgrade",
+    parser = argparse.ArgumentParser(prog="python -m wofryimpl.util.json_upgrade",
                                      description="Convert a syned json file into a wofryimpl json file.")
     parser.add_argument("file_in")
     parser.add_argument("file_out")

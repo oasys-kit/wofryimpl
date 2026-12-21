@@ -1,5 +1,5 @@
 """
-syned <-> wofryimpl: wofryimpl.upgrade (syned -> wofry) and syned.util.downgrade (wofry -> syned).
+syned <-> wofryimpl: wofryimpl.util.json_upgrade (syned -> wofry) and syned.util.downgrade (wofry -> syned).
 
 For the classes wofry supports, upgrade followed by downgrade gives back the original syned object;
 the others become placeholders (WOScreen / WOScreen1D with the same name), reported.
@@ -28,7 +28,7 @@ from syned.storage_ring.magnetic_structures.undulator import Undulator
 from syned.util.downgrade import downgrade, main as downgrade_main
 from syned.util.json_tools import load_from_json_file, load_from_json_text
 
-from wofryimpl.upgrade import upgrade, upgrade_file, main as upgrade_main
+from wofryimpl.util.json_upgrade import upgrade, upgrade_file, main as upgrade_main
 from wofryimpl.beamline.beamline import WOBeamline
 from wofryimpl.propagator.light_source import WOLightSource
 from wofryimpl.beamline.optical_elements.ideal_elements.screen import WOScreen, WOScreen1D

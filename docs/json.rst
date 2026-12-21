@@ -48,12 +48,12 @@ Converting from and to plain syned
 ----------------------------------
 
 A plain syned file (e.g. written by OASYS2-SYNED or another syned-based program) is converted into
-wofryimpl objects with ``wofryimpl.upgrade``; a wofryimpl file is converted into plain syned with
+wofryimpl objects with ``wofryimpl.util.json_upgrade``; a wofryimpl file is converted into plain syned with
 ``syned.util.downgrade``:
 
 .. code-block:: python
 
-    from wofryimpl.upgrade import upgrade
+    from wofryimpl.util.json_upgrade import upgrade
     from syned.util.downgrade import downgrade
 
     wofry_beamline, report = upgrade(syned_beamline, dimension=1, light_source_parameters={"energy": 9000.0})
@@ -61,7 +61,7 @@ wofryimpl objects with ``wofryimpl.upgrade``; a wofryimpl file is converted into
 
 Command line::
 
-    python -m wofryimpl.upgrade syned.json wofry.json --dimension 2
+    python -m wofryimpl.util.json_upgrade syned.json wofry.json --dimension 2
     python -m syned.util.downgrade wofry.json syned.json --import wofryimpl
 
 Upgrade (``dimension`` 1 or 2): ``LightSource`` becomes ``WOLightSource`` (wavefront settings from
