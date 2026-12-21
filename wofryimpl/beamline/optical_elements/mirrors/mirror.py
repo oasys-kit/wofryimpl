@@ -3,6 +3,8 @@ WOMirror1D — wofry 1-D mirror with conic-surface height profile and Huygens-in
 """
 import numpy
 from syned.beamline.optical_elements.mirrors.mirror import Mirror
+from syned.beamline.element_coordinates import ElementCoordinates
+from syned.beamline.shape import Plane, SphericalCylinder, EllipticalCylinder, ParabolicCylinder, Direction, Convexity, Side
 
 
 #
@@ -42,6 +44,35 @@ class WOMirror1D(Mirror, OpticalElementDecorator):
         self._keywords_at_creation = keywords_at_creation
         self._add_support_text([("keywords_at_creation", "creation parameters (create_from_keywords)", "")])
 
+
+    @classmethod
+    def syned_surface_shape(cls, shape, p_focus, q_focus, grazing_angle_in):
+        """The syned surface (cylinder in the meridional plane) of shape 0=plane, 1=sphere, 2=ellipse, 3=parabola."""
+        if shape == 0: return Plane()
+        if shape == 1:
+            return SphericalCylinder(radius=SphericalCylinder.get_radius_from_p_q(p_focus, q_focus, grazing_angle_in),
+                                     convexity=Convexity.UPWARD, cylinder_direction=Direction.TANGENTIAL)
+        if shape == 2:
+            surface = EllipticalCylinder(convexity=Convexity.UPWARD, cylinder_direction=Direction.TANGENTIAL)
+        elif shape == 3:  # as S4Conic: the infinite side is the image if p <= q
+            surface = ParabolicCylinder(convexity=Convexity.UPWARD, cylinder_direction=Direction.TANGENTIAL)
+            surface.initialize_from_p_q(p_focus, q_focus, grazing_angle_in,
+                                        at_infinity=Side.IMAGE if p_focus <= q_focus else Side.SOURCE)
+            return surface
+        else:
+            return None
+        surface.initialize_from_p_q(p_focus, q_focus, grazing_angle_in)
+        return surface
+
+    def to_syned_coordinates(self, coordinates):
+        """
+        Syned coordinates of the beamline element: in wofry the mirror propagates p and q itself (keywords
+        p_distance and q_distance) and is placed at p = q = 0 in the beamline (see syned.util.downgrade).
+        """
+        if not self._keywords_at_creation: return coordinates
+        return ElementCoordinates(p=self._keywords_at_creation["p_distance"], q=self._keywords_at_creation["q_distance"],
+                                  angle_radial=coordinates.angle_radial(), angle_azimuthal=coordinates.angle_azimuthal(),
+                                  angle_radial_out=coordinates._angle_radial_out)  # None = same as angle_radial
 
     def get_height_profile(self, input_wavefront):
 
@@ -240,7 +271,7 @@ class WOMirror1D(Mirror, OpticalElementDecorator):
         keywords_at_creation["verbose"]                        = verbose
 
         out = WOMirror1D(name=name,
-                 surface_shape=None,
+                 surface_shape=cls.syned_surface_shape(shape, p_focus, q_focus, grazing_angle_in),
                  boundary_shape=None,
                  coating=None,
                  coating_thickness=None,

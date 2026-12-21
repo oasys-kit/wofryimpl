@@ -36,7 +36,12 @@ Branches: `syned-ai` in wofryimpl and OASYS2-WOFRY (wofry itself needs no change
 - Replace `examples/json_tools.py` by `syned.util.json_tools`; update the two examples that use it.
 - Short README/docs note: wofry json files load with syned's loader once wofryimpl is imported.
 
-## 3b. Compatibility syned <-> wofryimpl (downgrade / upgrade)
+## 3b. Compatibility syned <-> wofryimpl (downgrade / upgrade) -- DONE (not committed)
+- syned: `syned/util/downgrade.py` (+ CLI, hook `to_syned_coordinates`), tests/test_downgrade.py (262 passed).
+- wofryimpl: `wofryimpl/upgrade.py` (+ CLI), test/upgrade_downgrade_test.py (30); full suite 99 passed.
+- WOMirror1D.create_from_keywords now sets the syned surface shape; WOMirror1D.to_syned_coordinates.
+- ID21 beamline: upgrade + downgrade gives the original except the placeholders (DCM; mirrors in 2D).
+- Lens / CRL upgrade not done (placeholder): to do if needed.
 - Downgrade (wofryimpl -> syned), generic, in syned (`syned.util.json_tools`): for each object take the first
   syned class in its MRO (WOSlit1D -> Slit, WOLightSource -> LightSource) and keep only that class's keys.
 - Classes with no syned base (WOToolbox1D, ThinObject) become a Screen with the same name; everything dropped is reported.
