@@ -146,6 +146,7 @@ def _upgrade_element(beamline_element, dimension, report):
 
 def _upgrade_light_source(light_source, dimension, light_source_parameters, report):
     if light_source is None or _is_wofry(light_source): return light_source
+    if type(light_source).__name__ == "EmptyLightSource": return light_source  # nothing to upgrade
     parameters = dict(light_source_parameters or {})
     parameters.setdefault("dimension", dimension)
     report.append("LightSource '%s' -> WOLightSource (%dD; wavefront settings: %s)" %

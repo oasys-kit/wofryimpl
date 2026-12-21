@@ -574,6 +574,26 @@ def create_json_full_beamline():
 
     beamline1.to_json("beamline.json")
 
+    #
+    # the same beamline in plain syned (readable by any syned-based program, without wofryimpl):
+    # WOSlit -> Slit, WOIdealLens -> IdealLens. downgrade() returns the new object and a report.
+    #
+    from syned.util.downgrade import downgrade
+    syned_beamline, report = downgrade(beamline1)
+    print("\n".join(report))
+    syned_beamline.to_json("beamline_syned.json")
+
+    #
+    # and back to wofryimpl (2D elements): upgrade() is the inverse of downgrade()
+    #
+    from wofryimpl.upgrade import upgrade
+    wofry_beamline, report = upgrade(syned_beamline, dimension=2)
+    print("\n".join(report))
+    assert wofry_beamline.get_beamline_elements_number() == beamline1.get_beamline_elements_number()
+    for element1, element2 in zip(beamline1.get_beamline_elements(), wofry_beamline.get_beamline_elements()):
+        assert element1.to_dictionary() == element2.to_dictionary()
+    print("upgrade(downgrade(beamline)) gives the same wofry elements.")
+
 
 
 
@@ -592,7 +612,7 @@ if __name__ == "__main__":
     wfr.save_h5_file("image.h5")
 
     #
-    # merge json-elements in json-beamline
+    # merge json-elements in json-beamline (beamline.json), and write it in plain syned (beamline_syned.json)
     create_json_full_beamline()
 
     #

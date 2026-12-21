@@ -196,6 +196,14 @@ def test_light_source_and_beamline():
     assert a["beamline_elements_list"][0] == b["beamline_elements_list"][0]  # the grating became a placeholder
 
 
+def test_empty_light_source_is_kept():
+    from syned.storage_ring.empty_light_source import EmptyLightSource
+    beamline = Beamline(light_source=EmptyLightSource())
+    upgraded, report = upgrade(beamline, dimension=2)
+    assert type(upgraded.get_light_source()) is EmptyLightSource
+    assert not any("LightSource" in line for line in report)
+
+
 def test_wofry_objects_are_kept():
     beamline = WOBeamline(light_source=WOLightSource(name="src", dimension=1, energy=9000.0))
     beamline.append_beamline_element(element(WOToolbox1D(name="tb", shift_center=1e-6)),

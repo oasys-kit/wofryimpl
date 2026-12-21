@@ -40,7 +40,8 @@ Examples
 --------
 
 ``examples/run_wofry_beamline_and_dump_files.py`` propagates a 2D beamline and saves each element
-and the full beamline in json files; ``examples/run_wofry_beamline_from_files.py`` loads
+and the full beamline in json files, also in plain syned (``beamline_syned.json``, with ``downgrade()``,
+checking that ``upgrade()`` gives the wofry elements back); ``examples/run_wofry_beamline_from_files.py`` loads
 ``beamline.json`` and propagates it again, checking that the image is identical.
 
 Converting from and to plain syned
