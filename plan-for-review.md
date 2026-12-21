@@ -30,7 +30,9 @@ Branches: `syned-ai` in wofryimpl and OASYS2-WOFRY (wofry itself needs no change
 - WOLightSourceCMD: constructor usable without arguments (or its own `from_json_dictionary()`).
 - Remove the xfail marks as each fix lands.
 
-## 3. Clean up (wofryimpl)
+## 3. Clean up (wofryimpl) -- DONE (not committed)
+- examples/json_tools.py removed; both examples use syned.util.json_tools and run (identical image checked).
+- docs/json.rst (linked from index and examples).
 - Replace `examples/json_tools.py` by `syned.util.json_tools`; update the two examples that use it.
 - Short README/docs note: wofry json files load with syned's loader once wofryimpl is imported.
 

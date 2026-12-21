@@ -9,6 +9,7 @@ wofryimpl
    installation
    api
    examples
+   json
 
 * :ref:`genindex`
 * :ref:`modindex`
