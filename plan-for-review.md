@@ -55,20 +55,20 @@ Branches: `syned-ai` in wofryimpl and OASYS2-WOFRY (wofry itself needs no change
 - Tests: syned -> upgrade -> downgrade gives the original (supported classes); wofry -> downgrade loads with syned only.
 - Same pattern later for shadow4 (S4* classes above syned).
 
-## 4. OASYS2-WOFRY: load json into the canvas -- IN PROGRESS (not committed)
+## 4. OASYS2-WOFRY: load json into the canvas -- DONE
 - OASYS2-SYNED loader, generic: widget attributes json_link_channel (link channel), accepts_syned(obj)
   (choose between widgets of the same class), json_ignored_keys; light source widgets found by light source
-  class; WOBeamline propagation settings passed to populate_propagation_from_syned(). 69 tests.
-- OASYS2-WOFRY: gui/syned_json.py (shared methods, boundaries, propagation settings); done: screens, slits,
-  stops, Gaussian slit, ideal lenses (1D/2D), generic wavefront 1D/2D. tests/ (17). Real canvas: a 1D json
-  loads, links through Wofry Data, and the chain gives the same intensity as wofryimpl directly.
-- OASYS2-WOFRY reinstalled in editable mode (pip install -e . --no-deps --no-build-isolation).
-- To do: mirror 1D, real lens 1D/2D, thin object 1D/2D, correctors 1D/2D, Laue crystal 1D, toolbox 1D,
-  double slit (accepts_syned on the boundary), CMD source.
-- `config_from_json` in `orangecontrib/wofry/__init__.py` (beamline_elements, wavefront_propagation).
-- Each widget: `syned_classes()`; `populate_specific_from_syned()` reusing the existing `receive_specific_syned_data()`.
-- Base widgets raise NotImplementedError, as in OASYS2-SYNED; the Syned menu then loads wofry files too.
-- Tests with a fake canvas, as in OASYS2-SYNED.
+  class; WOBeamline propagation settings passed to populate_propagation_from_syned(). Syned menu reusable
+  (discover_mappings(), convert() hooks).
+- OASYS2-WOFRY: gui/syned_json.py (shared methods); all optical element widgets and the generic wavefront
+  1D/2D and CMD 1D sources (Gaussian Schell model sources: not mapped, they produce a plain WOLightSource).
+- Wofry menu: "Load WOFRY beamline from JSON file(s)/URL...", wofry widgets only; plain syned files upgraded
+  (1D or 2D asked once).
+- Widget fixes found on the way: stop 1D, real lens 2D, thin object 2D, corrector 2D element names;
+  corrector 1D did not pass refraction index / attenuation; Laue 1D and toolbox 1D needed an input wavefront
+  to build their element.
+- Tests: OASYS2-WOFRY tests/ (fake canvas); real canvas checked in 1D (source, slit, mirror, CRL, toolbox,
+  screen) and 2D (double slit, CRL): same intensity as wofryimpl directly.
 
 ## Decisions (2026-12-21)
 - Upgrade of elements without wofry counterpart: WOScreen placeholder with the same name, reported.
