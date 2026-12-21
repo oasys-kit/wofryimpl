@@ -16,7 +16,14 @@ Branches: `syned-ai` in wofryimpl and OASYS2-WOFRY (wofry itself needs no change
 - One parametrized test: build each class with non-default values, save, reload, propagate a 1D/2D wavefront through both, compare intensities.
 - Known failures marked xfail, as done for syned.
 
-## 2. Fix what is saved (wofryimpl)
+## 2. Fix what is saved (wofryimpl) -- DONE (not committed)
+- All 13 xfails fixed and their marks removed; new checks for CMD inputs, pySRU settings, mirror name,
+  Laue crystal rebuilt from syned Crystal keys. Full suite: 69 passed (json file: 29).
+- Mostly support-text additions; dedicated from_json_dictionary() only for WOLightSourceCMD and WOLaueCrystal1D
+  (they build internal calculators in the constructor).
+- Also fixed: create_from_keywords dropped WOMirror1D's name; WOBeamline() shared one dict between elements;
+  WOLaueCrystal1D._q was in mm (now metres; _q_mm internal); `dimension` attribute follows `_dimension`.
+- Not saved: WOLaueCrystal1D materials_library (default library on reload); CMD modes (recalculated).
 - Each class lists its own parameters in its support text (sources: name, electron beam, magnetic structure too).
 - WOMirror1D, WOLens1D, WOLens: save the creation keywords; override `from_json_dictionary()` to rebuild via `create_from_keywords()`.
 - WOLaueCrystal1D, thin objects, correctors: save all constructor settings.

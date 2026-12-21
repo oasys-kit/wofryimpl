@@ -85,11 +85,49 @@ class WOLightSource(LightSource, LightSourceDecorator):
         self._gaussian_shift = gaussian_shift
         self._add_random_phase = add_random_phase
 
-        self.dimension = dimension
-        self._set_support_text([
-                    # ("name"      ,           "to define ", "" ),
-                    ("dimension"      , "dimension ", "" ),
+        # json: syned LightSource keys (name, electron beam, magnetic structure) and all wofry arguments
+        self._add_support_text([
+                    ("dimension", "dimension", ""),
+                    ("initialize_from", "initialize from", ""),
+                    ("range_from_h", "range from h", ""),
+                    ("range_to_h", "range to h", ""),
+                    ("range_from_v", "range from v", ""),
+                    ("range_to_v", "range to v", ""),
+                    ("steps_start_h", "steps start h", ""),
+                    ("steps_step_h", "steps step h", ""),
+                    ("steps_start_v", "steps start v", ""),
+                    ("steps_step_v", "steps step v", ""),
+                    ("number_of_points_h", "number of points h", ""),
+                    ("number_of_points_v", "number of points v", ""),
+                    ("energy", "energy", ""),
+                    ("sigma_h", "sigma h", ""),
+                    ("sigma_v", "sigma v", ""),
+                    ("amplitude", "amplitude", ""),
+                    ("kind_of_wave", "kind of wave", ""),
+                    ("n_h", "n h", ""),
+                    ("n_v", "n v", ""),
+                    ("beta_h", "beta h", ""),
+                    ("beta_v", "beta v", ""),
+                    ("units", "units", ""),
+                    ("wavelength", "wavelength", ""),
+                    ("initialize_amplitude", "initialize amplitude", ""),
+                    ("complex_amplitude_re", "complex amplitude re", ""),
+                    ("complex_amplitude_im", "complex amplitude im", ""),
+                    ("phase", "phase", ""),
+                    ("radius", "radius", ""),
+                    ("center", "center", ""),
+                    ("inclination", "inclination", ""),
+                    ("gaussian_shift", "gaussian shift", ""),
+                    ("add_random_phase", "add random phase", ""),
             ] )
+
+    @property
+    def dimension(self):  # same value as the saved "_dimension" (kept in step after a json reload)
+        return self._dimension
+
+    @dimension.setter
+    def dimension(self, value):
+        self._dimension = value
 
     def get_dimension(self):
         return self._dimension

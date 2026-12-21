@@ -20,17 +20,11 @@ class WOH5FileLightSource(LightSource, LightSourceDecorator):
 
         LightSource.__init__(self, name=name, electron_beam=electron_beam, magnetic_structure=magnetic_structure)
 
-        self.__source_wavefront_parameters = {
-            'h5file'  : h5file,
-            'filepath': filepath,
-            }
-
-
         self.dimension =  0
         self._h5file = h5file
         self._filepath = filepath
-        self._set_support_text([
-                    ("name"     ,      "to define ", "" ),
+        # json: syned LightSource keys (name, electron beam, magnetic structure) and the file
+        self._add_support_text([
                     ("h5file"  ,       "h5file ",    ""),
                     ("filepath",       "filepath ",  ""),
             ] )
@@ -40,7 +34,7 @@ class WOH5FileLightSource(LightSource, LightSourceDecorator):
         return self.dimension
 
     def get_source_wavefront_parameters(self):
-        return self.__source_wavefront_parameters
+        return {'h5file': self._h5file, 'filepath': self._filepath}
 
     # from Wofry Decorator
     def get_wavefront(self):

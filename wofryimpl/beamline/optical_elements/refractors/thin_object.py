@@ -71,6 +71,11 @@ class WOThinObject(ThinObject, OpticalElementDecorator):
         self._refraction_index_delta = refraction_index_delta
         self._att_coefficient = att_coefficient
         self._verbose = verbose
+        self._add_support_text([
+                    ("refraction_index_delta", "Refraction index delta (material External)", ""),
+                    ("att_coefficient",        "Attenuation coefficient (material External)", "m-1"),
+                    ("verbose",                "Verbose", ""),
+            ] )
 
     def get_refraction_index(self, photon_energy=10000.0):
 
@@ -162,6 +167,11 @@ class WOThinObject1D(ThinObject, OpticalElementDecorator):
         self._refraction_index_delta = refraction_index_delta
         self._att_coefficient = att_coefficient
         self._verbose = verbose
+        self._add_support_text([
+                    ("refraction_index_delta", "Refraction index delta (material External)", ""),
+                    ("att_coefficient",        "Attenuation coefficient (material External)", "m-1"),
+                    ("verbose",                "Verbose", ""),
+            ] )
 
     def get_surface_thickness_mesh(self, wavefront):
         a = numpy.loadtxt(self.get_file_with_thickness_mesh())

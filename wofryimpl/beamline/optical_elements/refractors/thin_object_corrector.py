@@ -51,6 +51,13 @@ class WOThinObjectCorrector(WOThinObject, OpticalElementDecorator):
         self._att_coefficient = att_coefficient
 
         self._verbose = verbose
+        self._add_support_text([
+                    ("correction_method",             "Correction method", ""),
+                    ("focus_at",                      "Focus at", "m"),
+                    ("wall_thickness",                "Wall thickness", "m"),
+                    ("apply_correction_to_wavefront", "Apply correction to wavefront", ""),
+                    ("file_with_thickness_mesh_flag", "File with thickness mesh flag", ""),
+            ] )
 
     def calculate_correction_profile(self, wavefront):
 
@@ -184,6 +191,15 @@ class WOThinObjectCorrector1D(WOThinObject1D, OpticalElementDecorator):
         self._fit_filename = fit_filename
 
         self._verbose = verbose
+        self._add_support_text([
+                    ("correction_method",             "Correction method", ""),
+                    ("focus_at",                      "Focus at", "m"),
+                    ("wall_thickness",                "Wall thickness", "m"),
+                    ("apply_correction_to_wavefront", "Apply correction to wavefront", ""),
+                    ("file_with_thickness_mesh_flag", "File with thickness mesh flag", ""),
+                    ("fit_fraction_in_length",        "Fit fraction in length", ""),
+                    ("fit_filename",                  "Fit file name", ""),
+            ] )
 
     def calculate_correction_profile(self, wavefront):
         photon_energy = wavefront.get_photon_energy()

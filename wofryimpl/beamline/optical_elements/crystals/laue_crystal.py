@@ -6,6 +6,27 @@ from wofry.propagator.wavefront1D.generic_wavefront import GenericWavefront1D
 from wofryimpl.beamline.optical_elements.util.laue_crystal_focusing import LaueCrystalFocusing
 
 class WOLaueCrystal1D(Crystal, OpticalElementDecorator):
+    # wofry arguments saved in json in addition to the syned Crystal keys (name, material, miller indices,
+    # thickness, asymmetry angle...). materials_library is not saved (the default library is used on reload).
+    LAUE_KEYS = ("R", "poisson_ratio", "photon_energy", "p", "q", "alfa_deg", "integration_points", "npoints_x",
+                 "a_factor", "flag_x_window", "x_half_width", "flag_x_centered", "use_fast_hyp1f1", "apply_absorption",
+                 "chih2", "source_flag", "verbose")
+
+    @classmethod
+    def from_json_dictionary(cls, dictionary, decode):
+        """Rebuilt with the constructor, which creates the internal LaueCrystalFocusing calculator."""
+        values = {key: decode(value) for key, value in dictionary.items()}
+        kwargs = {key: values[key] for key in cls.LAUE_KEYS + ("name", "thickness") if key in values}
+        if "material" in values: kwargs["crystal_descriptor"] = values["material"]
+        if all(("miller_index_" + i) in values for i in "hkl"):
+            kwargs["hkl"] = [values["miller_index_h"], values["miller_index_k"], values["miller_index_l"]]
+        if "alfa_deg" not in kwargs and values.get("asymmetry_angle") is not None:  # e.g. from a syned Crystal
+            kwargs["alfa_deg"] = 90.0 - numpy.degrees(values["asymmetry_angle"])
+        if kwargs.get("chih2") is not None: kwargs["chih2"] = complex(*kwargs["chih2"])
+        obj = cls(**kwargs)
+        if values.get("boundary_shape") is not None: obj._boundary_shape = values["boundary_shape"]
+        return obj
+
     def __init__(self, name="",
                  crystal_descriptor="Si",
                  hkl=[1, 1, 1],
@@ -57,7 +78,21 @@ class WOLaueCrystal1D(Crystal, OpticalElementDecorator):
         )
         if verbose: print(self._LaueCrystalFocusing.info())
 
-        self._q = q*1e3 # mm
+        self._q_mm = q*1e3 # mm (used in the calculations)
+
+        # constructor arguments, in the constructor units, saved in json (with the syned Crystal keys)
+        self._R = R
+        self._poisson_ratio = poisson_ratio
+        self._photon_energy = photon_energy
+        self._p = p
+        self._q = q
+        self._alfa_deg = alfa_deg
+        self._integration_points = integration_points
+        self._use_fast_hyp1f1 = use_fast_hyp1f1
+        self._apply_absorption = apply_absorption
+        self._chih2 = None if chih2 is None else [float(numpy.real(chih2)), float(numpy.imag(chih2))]  # json: [re, im]
+        self._verbose = verbose
+        self._add_support_text([(key, key.replace("_", " "), "") for key in self.LAUE_KEYS])
         self._npoints_x = npoints_x
         self._a_factor  = a_factor
         self._flag_x_window = flag_x_window
@@ -79,8 +114,8 @@ class WOLaueCrystal1D(Crystal, OpticalElementDecorator):
         elif self._source_flag == 1: # point source
             # flag_x_centered == 1: the window is centred on the centre x_c of the diffracted pattern
             # (lateral shift, GF2016 eqs. 25 and 32) and the abscissas are given as x - x_c.
-            xc = self._LaueCrystalFocusing.lateral_shift(self._q) if self._flag_x_centered else 0.0  # mm
-            xx, yy_amplitude, wavefront = self._LaueCrystalFocusing.xscan(self._q,
+            xc = self._LaueCrystalFocusing.lateral_shift(self._q_mm) if self._flag_x_centered else 0.0  # mm
+            xx, yy_amplitude, wavefront = self._LaueCrystalFocusing.xscan(self._q_mm,
                                                                           npoints_x=self._npoints_x,
                                                                           a_factor=self._a_factor,
                                                                           a_center=-xc,
@@ -120,7 +155,7 @@ class WOLaueCrystal1D(Crystal, OpticalElementDecorator):
         txt += "\n    photon_energy = %f,"                            % (self._LaueCrystalFocusing._photon_energy_in_keV * 1e3)
         txt += "\n    thickness = %g,  # m,"                          % (self._LaueCrystalFocusing._thickness * 1e-3)
         txt += "\n    p = %f,  # m"                                   % (self._LaueCrystalFocusing._p * 1e-3)
-        txt += "\n    q = %f,  # m"                                   % (self._q * 1e-3)
+        txt += "\n    q = %f,  # m"                                   % self._q
         txt += "\n    alfa_deg = %f,  # CAN BE POSITIVE OR NEGATIVE)" % self._LaueCrystalFocusing._alfa_deg
         txt += "\n    integration_points = %d,"                       % self._LaueCrystalFocusing._integration_points
         txt += "\n    npoints_x = %d,"                                % self._npoints_x

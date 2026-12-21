@@ -31,6 +31,7 @@ class WOLens(Lens, OpticalElementDecorator):
                       boundary_shape=boundary_shape, material=material, thickness=thickness)
 
         self._keywords_at_creation = keywords_at_creation
+        self._add_support_text([("keywords_at_creation", "creation parameters (create_from_keywords)", "")])
 
     def get_refraction_index(self, photon_energy=10000.0):
 

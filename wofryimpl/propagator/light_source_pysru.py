@@ -32,7 +32,7 @@ class WOPySRULightSource(LightSource, LightSourceDecorator):
 
         LightSource.__init__(self, name=name, electron_beam=electron_beam, magnetic_structure=magnetic_structure)
 
-        self.__source_wavefront_parameters = {
+        self._source_wavefront_parameters = {
             'distance'       : 30.0,
             'gapH'           : 0.003,
             'gapV'           : 0.003,
@@ -51,12 +51,13 @@ class WOPySRULightSource(LightSource, LightSourceDecorator):
         self._traj_method = traj_method
         self._rad_method = rad_method
 
-        self._set_support_text([
-                    # ("name"      ,           "to define ", "" ),
+        # json: syned LightSource keys (name, electron beam, magnetic structure) and the pySRU settings
+        self._add_support_text([
                     ("dimension"      ,             "dimension ", "" ),
                     ("number_of_trajectory_points", "number_of_trajectory_points ", ""),
                     ("traj_method",                 "traj_method ", ""),
                     ("rad_method"      ,            "rad_method ", "" ),
+                    ("source_wavefront_parameters", "screen distance, gaps, photon energy, points", ""),
             ] )
 
 
@@ -110,26 +111,26 @@ class WOPySRULightSource(LightSource, LightSourceDecorator):
                                         h_slit_points=None, v_slit_points=None,
                                         flag_send_wavefront_dimension=None,):
 
-        if distance is not None: self.__source_wavefront_parameters['distance'] = distance
-        if gapH is not None: self.__source_wavefront_parameters['gapH'] = gapH
-        if gapV is not None: self.__source_wavefront_parameters['gapV'] = gapV
-        if photon_energy is not None: self.__source_wavefront_parameters['photon_energy'] = photon_energy
-        if h_slit_points is not None: self.__source_wavefront_parameters['h_slit_points'] = h_slit_points
-        if v_slit_points is not None: self.__source_wavefront_parameters['v_slit_points'] = v_slit_points
+        if distance is not None: self._source_wavefront_parameters['distance'] = distance
+        if gapH is not None: self._source_wavefront_parameters['gapH'] = gapH
+        if gapV is not None: self._source_wavefront_parameters['gapV'] = gapV
+        if photon_energy is not None: self._source_wavefront_parameters['photon_energy'] = photon_energy
+        if h_slit_points is not None: self._source_wavefront_parameters['h_slit_points'] = h_slit_points
+        if v_slit_points is not None: self._source_wavefront_parameters['v_slit_points'] = v_slit_points
         if flag_send_wavefront_dimension is not None:
-            self.__source_wavefront_parameters['flag_send_wavefront_dimension'] = flag_send_wavefront_dimension
+            self._source_wavefront_parameters['flag_send_wavefront_dimension'] = flag_send_wavefront_dimension
 
 
     def get_source_wavefront_parameters(self):
-        return self.__source_wavefront_parameters
+        return self._source_wavefront_parameters
 
     def get_dimension(self):  # overwrite this method to export 1D wavefronts if wanted
 
-        if self.__source_wavefront_parameters['flag_send_wavefront_dimension'] == 0:
+        if self._source_wavefront_parameters['flag_send_wavefront_dimension'] == 0:
             return 2
-        elif self.__source_wavefront_parameters['flag_send_wavefront_dimension'] == 1:
+        elif self._source_wavefront_parameters['flag_send_wavefront_dimension'] == 1:
             return 1
-        elif self.__source_wavefront_parameters['flag_send_wavefront_dimension'] == 2:
+        elif self._source_wavefront_parameters['flag_send_wavefront_dimension'] == 2:
             return 1
 
     # from Wofry Decorator
@@ -137,13 +138,13 @@ class WOPySRULightSource(LightSource, LightSourceDecorator):
         E, x, y, H, V, I, II = self.calculate_undulator_emission()
 
         # normalize E
-        distance = self.__source_wavefront_parameters['distance']
+        distance = self._source_wavefront_parameters['distance']
         # pySRU results are ph/s/0.1bw/mrad^2/distance^2 so I multiply E by sqrt(distance**2)
         wf = GenericWavefront2D.initialize_wavefront_from_arrays(x, y,
                                                                  E[:,:,0].copy() * distance ,
                                                                  z_array_pi=E[:,:,1].copy() * distance,
                                                                  wavelength=1e-10)
-        wf.set_photon_energy(self.__source_wavefront_parameters['photon_energy'])
+        wf.set_photon_energy(self._source_wavefront_parameters['photon_energy'])
 
         return wf #, I, x, y, II
 
@@ -166,35 +167,35 @@ class WOPySRULightSource(LightSource, LightSourceDecorator):
         txt += "\n    K_vertical=%g," % und.K_vertical()
         txt += "\n    period_length=%g," % und.period_length()
         txt += "\n    number_of_periods=%g," % und.number_of_periods()
-        txt += "\n    distance=%g," % self.__source_wavefront_parameters['distance']
-        txt += "\n    gapH=%g," % self.__source_wavefront_parameters['gapH']
-        txt += "\n    gapV=%g," % self.__source_wavefront_parameters['gapV']
-        txt += "\n    photon_energy=%g," % self.__source_wavefront_parameters['photon_energy']
-        txt += "\n    h_slit_points=%d," % self.__source_wavefront_parameters['h_slit_points']
-        txt += "\n    v_slit_points=%d," % self.__source_wavefront_parameters['v_slit_points']
-        txt += "\n    number_of_trajectory_points=%d," % self.__source_wavefront_parameters['number_of_trajectory_points']
-        txt += "\n    traj_method=%d, # 0=TRAJECTORY_METHOD_ANALYTIC, 1=TRAJECTORY_METHOD_ODE" % self.__source_wavefront_parameters['traj_method']
-        txt += "\n    rad_method=%d, # 0=RADIATION_METHOD_NEAR_FIELD, 1= RADIATION_METHOD_APPROX, 2=RADIATION_METHOD_APPROX_FARFIELD" % self.__source_wavefront_parameters['rad_method']
+        txt += "\n    distance=%g," % self._source_wavefront_parameters['distance']
+        txt += "\n    gapH=%g," % self._source_wavefront_parameters['gapH']
+        txt += "\n    gapV=%g," % self._source_wavefront_parameters['gapV']
+        txt += "\n    photon_energy=%g," % self._source_wavefront_parameters['photon_energy']
+        txt += "\n    h_slit_points=%d," % self._source_wavefront_parameters['h_slit_points']
+        txt += "\n    v_slit_points=%d," % self._source_wavefront_parameters['v_slit_points']
+        txt += "\n    number_of_trajectory_points=%d," % self._source_wavefront_parameters['number_of_trajectory_points']
+        txt += "\n    traj_method=%d, # 0=TRAJECTORY_METHOD_ANALYTIC, 1=TRAJECTORY_METHOD_ODE" % self._source_wavefront_parameters['traj_method']
+        txt += "\n    rad_method=%d, # 0=RADIATION_METHOD_NEAR_FIELD, 1= RADIATION_METHOD_APPROX, 2=RADIATION_METHOD_APPROX_FARFIELD" % self._source_wavefront_parameters['rad_method']
         txt += "\n    )"
 
-        if self.__source_wavefront_parameters['flag_send_wavefront_dimension'] == 0:
+        if self._source_wavefront_parameters['flag_send_wavefront_dimension'] == 0:
             txt += "\n\noutput_wavefront = light_source.get_wavefront()"
-        elif self.__source_wavefront_parameters['flag_send_wavefront_dimension'] == 1:
+        elif self._source_wavefront_parameters['flag_send_wavefront_dimension'] == 1:
             txt += "\n\noutput_wavefront = light_source.get_wavefront().get_Wavefront1D_from_profile(0, 0.0)"
-        elif self.__source_wavefront_parameters['flag_send_wavefront_dimension'] == 2:
+        elif self._source_wavefront_parameters['flag_send_wavefront_dimension'] == 2:
             txt += "\n\noutput_wavefront = light_source.get_wavefront().get_Wavefront1D_from_profile(1, 0.0)"
 
         return txt
 
     def calculate_undulator_emission(self):
 
-        distance        = self.__source_wavefront_parameters['distance']
-        gapH            = self.__source_wavefront_parameters['gapH']
-        gapV            = self.__source_wavefront_parameters['gapV']
-        photon_energy   = self.__source_wavefront_parameters['photon_energy']
+        distance        = self._source_wavefront_parameters['distance']
+        gapH            = self._source_wavefront_parameters['gapH']
+        gapV            = self._source_wavefront_parameters['gapV']
+        photon_energy   = self._source_wavefront_parameters['photon_energy']
         zero_emittance  = False
-        h_slit_points   = self.__source_wavefront_parameters['h_slit_points']
-        v_slit_points   = self.__source_wavefront_parameters['v_slit_points']
+        h_slit_points   = self._source_wavefront_parameters['h_slit_points']
+        v_slit_points   = self._source_wavefront_parameters['v_slit_points']
 
         print('Running pySRU', distance, gapV, gapH, photon_energy, v_slit_points, h_slit_points)
 

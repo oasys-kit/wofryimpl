@@ -13,9 +13,12 @@ class WOBeamline(Beamline):
         super().__init__(light_source=light_source, beamline_elements_list=beamline_elements_list)
 
         if propagation_info_list is None:
-            self._propagation_info_list = [{}] * self.get_beamline_elements_number()
+            self._propagation_info_list = [{} for _ in range(self.get_beamline_elements_number())]
         else:
             self._propagation_info_list = propagation_info_list
+
+        # json: propagation settings per element (propagator, additional parameters), so a beamline reruns
+        self._add_support_text([("propagation_info_list", "Propagation settings per element", "")])
 
     def duplicate(self):
         beamline_elements_list = []

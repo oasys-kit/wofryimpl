@@ -18,6 +18,9 @@ class WOLightSourceCMD(LightSource, LightSourceDecorator, UndulatorCoherentModeD
                  dimension           = 1,
                  ):
 
+        if undulator_coherent_mode_decomposition_1d is None:
+            undulator_coherent_mode_decomposition_1d = UndulatorCoherentModeDecomposition1D()
+
         electron_beam = ElectronBeam(energy_in_GeV=undulator_coherent_mode_decomposition_1d.electron_energy,
                                      current=undulator_coherent_mode_decomposition_1d.electron_current)
         magnetic_structure = Undulator(K_vertical=undulator_coherent_mode_decomposition_1d.K,
@@ -48,11 +51,43 @@ class WOLightSourceCMD(LightSource, LightSourceDecorator, UndulatorCoherentModeD
                 )
 
         self._dimension =  dimension
-        self.dimension = dimension
         self._set_support_text([
-                    # ("name"      ,           "to define ", "" ),
-                    ("dimension"      , "dimension ", "" ),
+                    ("name",       "Name", ""),
+                    ("dimension",  "dimension", ""),
+                    ("cmd_inputs", "inputs of the coherent mode decomposition", ""),
             ] )
+
+    @property
+    def dimension(self):  # same value as the saved "_dimension" (kept in step after a json reload)
+        return self._dimension
+
+    @dimension.setter
+    def dimension(self, value):
+        self._dimension = value
+
+    # inputs of the coherent mode decomposition, saved in json as one dictionary
+    CMD_INPUTS = ("electron_energy", "electron_current", "undulator_period", "undulator_nperiods", "K", "photon_energy",
+                  "abscissas_interval", "number_of_points", "distance_to_screen", "scan_direction",
+                  "magnification_x_forward", "magnification_x_backward", "sigmaxx", "sigmaxpxp", "useGSMapproximation",
+                  "e_energy_dispersion_flag", "e_energy_dispersion_sigma_relative",
+                  "e_energy_dispersion_interval_in_sigma_units", "e_energy_dispersion_points")
+
+    @property
+    def _cmd_inputs(self):
+        inputs = {}
+        for key in self.CMD_INPUTS:
+            if   key == "sigmaxx":   inputs[key] = float(1.0 / numpy.sqrt(self.mxx))
+            elif key == "sigmaxpxp": inputs[key] = float(1.0 / numpy.sqrt(self.mxpxp))
+            else:                    inputs[key] = getattr(self, key)
+        return inputs
+
+    @classmethod
+    def from_json_dictionary(cls, dictionary, decode):
+        """Rebuilt with the constructor (the modes are not saved: they are recalculated with calculate())."""
+        return cls(name=decode(dictionary.get("name", "Undefined")),
+                   dimension=decode(dictionary.get("dimension", 1)),
+                   undulator_coherent_mode_decomposition_1d=UndulatorCoherentModeDecomposition1D(
+                       **decode(dictionary.get("cmd_inputs", {}))))
 
     def get_dimension(self):
         return self._dimension

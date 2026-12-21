@@ -5,9 +5,6 @@ Two levels:
   * parameters: every constructor argument kept by the object (attribute "_<argument>") must come back;
   * behaviour: a wavefront propagated through the original and the reloaded element must be identical
     (sources: the wavefront they create).
-
-Known failures are marked xfail(strict=True): a fix turns them into XPASS, which fails the run until the
-mark is removed (see plan-for-review.md, step 2).
 """
 import inspect
 import json
@@ -42,8 +39,6 @@ from wofryimpl.beamline.optical_elements.refractors.lens import WOLens, WOLens1D
 from wofryimpl.beamline.optical_elements.refractors.thin_object import WOThinObject, WOThinObject1D
 from wofryimpl.beamline.optical_elements.refractors.thin_object_corrector import WOThinObjectCorrector, WOThinObjectCorrector1D
 from wofryimpl.beamline.optical_elements.crystals.laue_crystal import WOLaueCrystal1D
-
-KNOWN = "known bug, fixed in step 2 of plan-for-review.md"
 
 
 def round_trip(obj):
@@ -104,16 +99,12 @@ def undulator():
 
 
 SOURCES = {
-    "WOLightSource_1D": pytest.param(
-        lambda: WOLightSource(name="gauss 1D", electron_beam=electron_beam(), magnetic_structure=undulator(),
+    "WOLightSource_1D": lambda: WOLightSource(name="gauss 1D", electron_beam=electron_beam(), magnetic_structure=undulator(),
                               dimension=1, initialize_from=0, range_from_h=-2e-5, range_to_h=3e-5,
                               number_of_points_h=321, energy=12345.0, kind_of_wave=2, sigma_h=4e-6),
-        marks=pytest.mark.xfail(strict=True, reason=KNOWN + ": only 'dimension' saved")),
-    "WOLightSource_2D": pytest.param(
-        lambda: WOLightSource(name="spherical 2D", dimension=2, initialize_from=0, range_from_h=-2e-5, range_to_h=2e-5,
+    "WOLightSource_2D": lambda: WOLightSource(name="spherical 2D", dimension=2, initialize_from=0, range_from_h=-2e-5, range_to_h=2e-5,
                               range_from_v=-1e-5, range_to_v=1e-5, number_of_points_h=101, number_of_points_v=51,
                               energy=8000.0, kind_of_wave=1, radius=30.0),
-        marks=pytest.mark.xfail(strict=True, reason=KNOWN + ": only 'dimension' saved")),
 }
 
 
@@ -129,18 +120,12 @@ ELEMENTS_1D = {
     "WOScreen1D": lambda p: WOScreen1D(name="screen"),
     "WOIdealLens1D": lambda p: WOIdealLens1D(name="lens", focal_length=2.0),
     "WOToolbox1D": lambda p: WOToolbox1D(name="toolbox", shift_center=1e-5, angular_shift=1e-6, crop_factor=0.8),
-    "WOMirror1D": pytest.param(
-        lambda p: WOMirror1D.create_from_keywords(name="mirror", shape=1, p_focus=10.0, q_focus=2.0,
+    "WOMirror1D": lambda p: WOMirror1D.create_from_keywords(name="mirror", shape=1, p_focus=10.0, q_focus=2.0,
                                                   grazing_angle_in=0.003, verbose=0),
-        marks=pytest.mark.xfail(strict=True, reason=KNOWN + ": keywords_at_creation not saved")),
-    "WOLens1D": pytest.param(
-        lambda p: WOLens1D.create_from_keywords(name="crl", shape=1, radius=50e-6, lens_aperture=4e-4,
+    "WOLens1D": lambda p: WOLens1D.create_from_keywords(name="crl", shape=1, radius=50e-6, lens_aperture=4e-4,
                                                 number_of_curved_surfaces=2, n_lenses=5, material="Be", verbose=0),
-        marks=pytest.mark.xfail(strict=True, reason=KNOWN + ": keywords_at_creation not saved")),
-    "WOThinObject1D": pytest.param(
-        lambda p: WOThinObject1D(name="thin", file_with_thickness_mesh=p, material="External",
+    "WOThinObject1D": lambda p: WOThinObject1D(name="thin", file_with_thickness_mesh=p, material="External",
                                  refraction_index_delta=3e-6, att_coefficient=50.0, verbose=0),
-        marks=pytest.mark.xfail(strict=True, reason=KNOWN + ": refraction_index_delta, att_coefficient not saved")),
 }
 
 ELEMENTS_2D = {
@@ -150,30 +135,20 @@ ELEMENTS_2D = {
     "WOBeamStopper": lambda: WOBeamStopper(name="stop", boundary_shape=Rectangle(-3e-6, 3e-6, -2e-6, 2e-6)),
     "WOScreen": lambda: WOScreen(name="screen"),
     "WOIdealLens": lambda: WOIdealLens(name="lens", focal_x=3.0, focal_y=2.0),
-    "WOLens": pytest.param(
-        lambda: WOLens.create_from_keywords(name="crl", number_of_curved_surfaces=2, two_d_lens=0, lens_radius=50e-6,
+    "WOLens": lambda: WOLens.create_from_keywords(name="crl", number_of_curved_surfaces=2, two_d_lens=0, lens_radius=50e-6,
                                             n_lenses=3, aperture_dimension_h=1e-4, aperture_dimension_v=1e-4, verbose=0),
-        marks=pytest.mark.xfail(strict=True, reason=KNOWN + ": keywords_at_creation not saved")),
 }
 
 PARAMETERS_ONLY = {  # too heavy, or needing data, to propagate in a unit test: constructor arguments compared
-    "WOThinObject": pytest.param(
-        lambda: WOThinObject(name="thin", file_with_thickness_mesh="mesh.h5", material="External",
+    "WOThinObject": lambda: WOThinObject(name="thin", file_with_thickness_mesh="mesh.h5", material="External",
                              refraction_index_delta=3e-6, att_coefficient=50.0, verbose=0),
-        marks=pytest.mark.xfail(strict=True, reason=KNOWN)),
-    "WOThinObjectCorrector": pytest.param(
-        lambda: WOThinObjectCorrector(name="corr", material="Al", correction_method=2, focus_at=7.0,
+    "WOThinObjectCorrector": lambda: WOThinObjectCorrector(name="corr", material="Al", correction_method=2, focus_at=7.0,
                                       wall_thickness=1e-5, apply_correction_to_wavefront=1, verbose=0),
-        marks=pytest.mark.xfail(strict=True, reason=KNOWN)),
-    "WOThinObjectCorrector1D": pytest.param(
-        lambda: WOThinObjectCorrector1D(name="corr", material="Al", correction_method=2, focus_at=7.0,
+    "WOThinObjectCorrector1D": lambda: WOThinObjectCorrector1D(name="corr", material="Al", correction_method=2, focus_at=7.0,
                                         wall_thickness=1e-5, fit_fraction_in_length=0.3, fit_filename="fit.txt", verbose=0),
-        marks=pytest.mark.xfail(strict=True, reason=KNOWN)),
-    "WOLaueCrystal1D": pytest.param(
-        lambda: WOLaueCrystal1D(name="laue", crystal_descriptor="Si", hkl=[2, 2, 0], R=3.0, photon_energy=30000.0,
+    "WOLaueCrystal1D": lambda: WOLaueCrystal1D(name="laue", crystal_descriptor="Si", hkl=[2, 2, 0], R=3.0, photon_energy=30000.0,
                                 thickness=5e-4, p=5.0, q=1.0, alfa_deg=5.0, npoints_x=150, flag_x_window=1,
                                 x_half_width=5e-5),
-        marks=pytest.mark.xfail(strict=True, reason=KNOWN + ": only the syned Crystal part saved")),
 }
 
 
@@ -257,7 +232,6 @@ def test_light_source_wavefront_identical(make):
     numpy.testing.assert_allclose(reloaded.get_wavefront().get_intensity(), original.get_wavefront().get_intensity())
 
 
-@pytest.mark.xfail(strict=True, reason=KNOWN + ": name, electron beam, magnetic structure not saved")
 def test_h5file_light_source(wavefront_h5):
     original = sources_h5(wavefront_h5)
     reloaded = round_trip(original)
@@ -266,13 +240,55 @@ def test_h5file_light_source(wavefront_h5):
     assert reloaded.get_electron_beam() is not None and reloaded.get_magnetic_structure() is not None
 
 
-@pytest.mark.xfail(strict=True, reason=KNOWN + ": cannot be created without arguments")
-def test_cmd_light_source_can_be_reloaded():
+def test_cmd_light_source_keeps_its_inputs():
+    """The modes are not saved (recalculated with calculate()); the decomposition inputs are."""
     from wofryimpl.propagator.light_source_cmd import WOLightSourceCMD
-    WOLightSourceCMD()
+    from wofryimpl.propagator.util.undulator_coherent_mode_decomposition_1d import UndulatorCoherentModeDecomposition1D
+    original = WOLightSourceCMD(name="cmd", dimension=1, undulator_coherent_mode_decomposition_1d=UndulatorCoherentModeDecomposition1D(
+        electron_energy=6.0, K=1.2, photon_energy=8000.0, number_of_points=77, scan_direction="H", sigmaxx=3e-5,
+        sigmaxpxp=4e-6, useGSMapproximation=True, e_energy_dispersion_flag=1))
+    reloaded = round_trip(original)
+    assert type(reloaded) is WOLightSourceCMD
+    assert (reloaded.get_name(), reloaded.get_dimension()) == ("cmd", 1)
+    assert canonical(reloaded._cmd_inputs) == canonical(original._cmd_inputs)
+    assert reloaded.get_electron_beam().to_dictionary() == original.get_electron_beam().to_dictionary()
+    assert reloaded.get_magnetic_structure().to_dictionary() == original.get_magnetic_structure().to_dictionary()
 
 
-@pytest.mark.xfail(strict=True, reason=KNOWN + ": propagation_info_list not saved")
+def test_pysru_light_source_keeps_its_settings():
+    pytest.importorskip("pySRU")
+    from wofryimpl.propagator.light_source_pysru import WOPySRULightSource
+    original = WOPySRULightSource(name="pysru", electron_beam=electron_beam(), magnetic_structure=undulator(),
+                                  number_of_trajectory_points=3000)
+    original.set_source_wavefront_parameters(distance=25.0, gapH=0.002, photon_energy=9000.0, h_slit_points=31)
+    reloaded = round_trip(original)
+    assert type(reloaded) is WOPySRULightSource
+    assert reloaded.get_name() == "pysru"
+    assert reloaded.get_source_wavefront_parameters() == original.get_source_wavefront_parameters()
+    assert reloaded.get_electron_beam().to_dictionary() == original.get_electron_beam().to_dictionary()
+    assert lost_arguments(original, reloaded) == []
+
+
+def test_mirror_and_lens_keep_their_name():
+    """create_from_keywords used to drop the name of WOMirror1D ("Undefined")."""
+    mirror = WOMirror1D.create_from_keywords(name="M1", shape=1, verbose=0)
+    assert mirror.get_name() == "M1" and round_trip(mirror).get_name() == "M1"
+    lens = WOLens1D.create_from_keywords(name="CRL", verbose=0)
+    assert round_trip(lens).get_name() == "CRL"
+
+
+def test_laue_crystal_from_syned_crystal_keys():
+    """A Laue crystal json without the wofry keys (e.g. a syned Crystal) is rebuilt from material, hkl, asymmetry."""
+    original = WOLaueCrystal1D(name="laue", crystal_descriptor="Si", hkl=[2, 2, 0], thickness=5e-4, alfa_deg=5.0)
+    dictionary = json.loads(original.to_json())
+    for key in WOLaueCrystal1D.LAUE_KEYS: dictionary.pop(key)
+    reloaded = load_from_json_text(json.dumps(dictionary))
+    assert reloaded._LaueCrystalFocusing._crystal_descriptor == "Si"
+    assert list(reloaded._LaueCrystalFocusing._hkl) == [2, 2, 0]
+    assert reloaded._alfa_deg == pytest.approx(5.0)
+    assert reloaded._LaueCrystalFocusing._thickness == pytest.approx(0.5)  # mm
+
+
 def test_beamline_keeps_propagation_settings():
     beamline = WOBeamline(light_source=WOLightSource(dimension=1))
     beamline.append_beamline_element(BeamlineElement(WOSlit1D(name="slit", boundary_shape=Rectangle(-1e-5, 1e-5, -1e-5, 1e-5)),

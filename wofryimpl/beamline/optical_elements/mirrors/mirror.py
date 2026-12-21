@@ -40,6 +40,7 @@ class WOMirror1D(Mirror, OpticalElementDecorator):
                       coating=coating, coating_thickness=coating_thickness)
 
         self._keywords_at_creation = keywords_at_creation
+        self._add_support_text([("keywords_at_creation", "creation parameters (create_from_keywords)", "")])
 
 
     def get_height_profile(self, input_wavefront):
@@ -238,7 +239,7 @@ class WOMirror1D(Mirror, OpticalElementDecorator):
         keywords_at_creation["write_profile"]                  = write_profile
         keywords_at_creation["verbose"]                        = verbose
 
-        out = WOMirror1D(name="Undefined",
+        out = WOMirror1D(name=name,
                  surface_shape=None,
                  boundary_shape=None,
                  coating=None,
